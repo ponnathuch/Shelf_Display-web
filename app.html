@@ -4037,6 +4037,8 @@
       if (!con.rows.some(function (x) { return x.key === con.sel; })) con.sel = null;
       if (con.selAg) { // opened from the finance dashboard by agreement: take its first line
         var hit = con.rows.filter(function (x) { return x.ag && x.ag.id === con.selAg; })[0]; con.sel = hit ? hit.key : null; if (con.backHome) con.backHome.key = con.sel; con.selAg = null;
+        // the list filters each line by its own dates, which can differ from its agreement's: show the line's own group
+        if (hit) con.view = hit.c.status === 'pending' || isWait(hit) ? 'wait' : cashState(hit.c);
       }
       renderContracts();
     })).catch(guard(function (e) { con.selAg = null; fail(e); }));
@@ -6218,6 +6220,18 @@
     })).catch(guard(function (e) { fail(e); if (fdash.ysel) fdash.ysel.value = String(fdash.year); }));
   }
   function finFilter() { return { year: fdash.year, brands: fdash.brands, kind: fdash.kind, team: fdash.team, what: fdash.what, states: fdash.states, pay: fdash.pay }; }
+  // the filters in use, in words, for the side panel (the defaults are left out)
+  function finFilterText() {
+    var t = [], names = {};
+    fdash.rows.forEach(function (r) { names[r.brand_key] = names[r.brand_key] || r.brand; });
+    if (fdash.brands.length) t.push('แบรนด์ ' + fdash.brands.map(function (k) { return names[k] || k; }).join(', '));
+    if (fdash.kind !== 'all') t.push(CON_KIND[fdash.kind]);
+    if (fdash.kind === 'sign' && fdash.what !== 'all') t.push(FIN_WHAT[fdash.what]);
+    if (fdash.team !== 'all') t.push('ฝ่าย ' + (FIN_TEAM[fdash.team] || fdash.team));
+    if (fdash.states.slice().sort().join() !== 'ended,live,next,soon') t.push('สถานะ ' + FIN_STATES.filter(function (x) { return fdash.states.indexOf(x[0]) !== -1; }).map(function (x) { return x[1]; }).join(', '));
+    if (fdash.pay !== 'all') t.push(PAY_TH[fdash.pay]);
+    return 'ตามตัวกรองตอนนี้: ' + (t.length ? t.join(' · ') : 'ทั้งหมด') + ' · ปี ' + (fdash.year + 543);
+  }
   function finPage() {
     var v = $('view'); v.textContent = ''; fdash.limit = 30;
     var fr = el('div', 'filterrow');
@@ -6375,6 +6389,7 @@
     list.sort(function (x, y) { return y.amount - x.amount; });
     var head = el('div', 'card-head'), h = el('h3', '', s.label); h.tabIndex = -1; head.appendChild(h);
     head.appendChild(button('ปิด', 'alt', function () { fdash.sel = null; finPanel(false); if (fdash.opener && fdash.opener.isConnected) fdash.opener.focus(); })); p.appendChild(head);
+    p.appendChild(el('p', 'sub', finFilterText())); // the list follows the filters as they are now, so say which ones
     if (!list.length) p.appendChild(el('p', 'empty-note', 'ไม่มีรายการในตัวเลขนี้'));
     var ul = el('ul', 'finttas');
     list.forEach(function (g) {
