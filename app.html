@@ -237,6 +237,46 @@
   .filterrow { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-4); }
   .fgroup { display: flex; flex-direction: column; gap: var(--space-1); }
   .fgroup .cap { font-size: var(--fs-xs); color: var(--c-ink-3); padding-left: var(--space-2); }
+  /* ---------- finance dashboard ---------- */
+  .finbrands { display: grid; gap: var(--space-1); max-height: var(--size-scroll); overflow-y: auto; }
+  .finopt { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-s); cursor: pointer; }
+  .finopt:hover { background: var(--c-brand-soft); }
+  .finvest { color: var(--c-warn); }
+  .finest { padding: var(--space-1) var(--space-2); border: 1px solid var(--c-warn-line); border-radius: var(--radius-s); background: var(--c-warn-soft); color: var(--c-warn); text-align: left; }
+  .fincols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-pane)), 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); align-items: start; }
+  .fincols > .card { margin-bottom: 0; min-width: 0; }
+  .finmain { flex: 3 1 var(--size-plan); min-width: 0; }
+  .finmain > .kpi { margin-bottom: var(--space-4); }
+  .fincell { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+  button.finest { font: inherit; cursor: pointer; }
+  .finrow.go { cursor: pointer; }
+  .finrow.go:hover .finhead span { text-decoration: underline; }
+  .finhead .linkbtn { min-height: 0; padding: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
+  .finttas { display: grid; gap: var(--space-2); margin: var(--space-3) 0; padding: 0; list-style: none; }
+  .fintta { display: grid; gap: var(--space-1); padding-bottom: var(--space-2); border-bottom: 1px solid var(--c-line); }
+  .fintta .finhead .linkbtn { text-align: left; font-weight: normal; }
+  .fintotal { position: sticky; bottom: 0; padding: var(--space-2) 0; background: var(--c-surface); border-top: 2px solid var(--c-line-strong); font-weight: bold; }
+  @media (max-width: 640px) { .finmain > .kpi { grid-template-columns: minmax(0, 1fr); } }
+  .finrow { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); }
+  .finhead { display: flex; justify-content: space-between; gap: var(--space-3); }
+  .finhead b { font-variant-numeric: tabular-nums; }
+  .fintrack { height: var(--space-4); background: var(--c-surface-2); border-radius: var(--radius-pill); overflow: hidden; }
+  .finlen { height: 100%; background: var(--c-brand-line); }
+  .finlen.c { background: var(--c-brand); }
+  .finlen.r, .finpaid { background: var(--c-ok); }
+  .finpaid { height: 100%; }
+  .finmonths { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-1); align-items: end; min-width: calc(var(--size-tile) * 4); }
+  .fincol { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--fs-xs); text-align: center; }
+  .finv { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .finbarwrap { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: var(--size-thumb); }
+  .finbar.act { background: var(--c-brand); }
+  .finbar.est { background: var(--c-warn-soft); border: 1px dashed var(--c-warn); }
+  .finlegend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-3); font-size: var(--fs-s); }
+  .fswatch { display: inline-block; width: var(--size-icon-s); height: var(--size-icon-s); margin-right: var(--space-2); vertical-align: middle; border-radius: var(--radius-s); }
+  .fswatch.act { background: var(--c-brand); }
+  .fswatch.est { background: var(--c-warn-soft); border: 1px dashed var(--c-warn); }
+  .finpct { display: flex; align-items: center; gap: var(--space-2); min-width: var(--size-cell); }
+  .finpct .fintrack { flex: 1; }
   .csvbox { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--c-line); }
   .csvbox .linker { margin-top: 0; }
   .csvbox textarea.input { width: 100%; min-height: var(--size-thumb); resize: vertical; }
@@ -570,7 +610,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var sess = null, tab = 'pending', types = [], all = [], units = [], people = [];
 
-  var ROLE_TH = { ADMIN: 'ผู้ดูแลระบบ', APPROVER: 'ผู้อนุมัติสื่อ', REGISTRANT: 'ผู้ลงทะเบียน', STAFF: 'สาขา', WAREHOUSE: 'คลัง' };
+  var ROLE_TH = { ADMIN: 'ผู้ดูแลระบบ', APPROVER: 'ผู้อนุมัติสื่อ', REGISTRANT: 'ผู้ลงทะเบียน', STAFF: 'สาขา', WAREHOUSE: 'คลัง', EXEC: 'ผู้บริหาร' };
   var ERR = {
     has_dp: 'ลบงวดหรือกิจกรรมนี้ไม่ได้ เพราะตั้ง DP หรือออกใบแจ้งหนี้แล้ว',
     taken: 'มีคนบันทึกเลขนี้ไปก่อนแล้ว โหลดหน้าใหม่เพื่อดูเลขล่าสุด', dp_locked: 'งวดหรือกิจกรรมที่ตั้ง DP หรือออกใบแจ้งหนี้แล้ว แก้วันที่ ยอด หรือชื่อไม่ได้ (NAV ใช้ตัวเลขนี้แล้ว)',
@@ -3896,7 +3936,7 @@
   // ---------- settings ----------
   // ---------- contracts: one ledger of cashier-shelf and sign contracts (office only) ----------
   // Reading, searching and the money view live here; editing opens the same forms the other modules use and comes back.
-  var con = { rows: [], edit: {}, view: 'live', type: 'all', what: 'all', pay: 'all', team: 'all', needle: '', sel: null, limit: 30, canPay: false, canApprove: false, ags: [] };
+  var con = { rows: [], selAg: null, edit: {}, view: 'live', type: 'all', what: 'all', pay: 'all', team: 'all', needle: '', sel: null, limit: 30, canPay: false, canApprove: false, ags: [] };
   var formAgreement = null; // agreement id a new cashier/sign line joins; the form takes it when it opens
   // One TTA, one agreement: when the brand already has an agreement overlapping these dates, ask whether the new line
   // belongs there. Resolves with that agreement's id, null (open a new agreement) or false (back to the form).
@@ -3995,8 +4035,11 @@
           ag: a, pay: a.pay_status || null, rent: null, scope: (a.items || []).length ? 'รายการอื่น ' + a.items.length + ' รายการ' : 'ยังไม่มีรายการ' });
       });
       if (!con.rows.some(function (x) { return x.key === con.sel; })) con.sel = null;
+      if (con.selAg) { // opened from the finance dashboard by agreement: take its first line
+        var hit = con.rows.filter(function (x) { return x.ag && x.ag.id === con.selAg; })[0]; con.sel = hit ? hit.key : null; if (con.backHome) con.backHome.key = con.sel; con.selAg = null;
+      }
       renderContracts();
-    })).catch(guard(fail));
+    })).catch(guard(function (e) { con.selAg = null; fail(e); }));
   }
   // Waiting for approval: the line or its agreement is pending, or the agreement changed since it was approved.
   function isWait(r) { return r.c.status === 'pending' || !!(r.ag && (r.ag.status === 'pending' || r.ag.needs_review)); }
@@ -6088,6 +6131,7 @@
     cashier: 'M3 8h18v10H3zM7 8V5h10v3M8 13h8',
     floor: 'M3 3h18v18H3zM3 9h18M9 9v12',
     contract: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+    chart: 'M4 4v16h16M8 16v-4M12 16V8M16 16v-6',
     events: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8 14h3M8 17h6'
   };
   function icon(k) {
@@ -6096,17 +6140,268 @@
     sv.setAttribute('stroke-linecap', 'round'); sv.setAttribute('stroke-linejoin', 'round'); sv.setAttribute('aria-hidden', 'true');
     p.setAttribute('d', IC[k]); sv.appendChild(p); return sv;
   }
+  // ---------- finance dashboard (read only) ----------
+  // One pass over the rows of fin_dashboard under the page filters f. Contract and estimate count the TTAs that start in f.year (the
+  // whole TTA); billed and received are already limited to that year by the server; outstanding and overdue ignore the year.
+  // pick(fn) gives the filtered rows (all years) that fn(row, startsInYear) accepts, for the drill-down.
+  function finAgg(rows, f) {
+    var yr = String(f.year), inYear = function (r) { return String(r.start_date || '').slice(0, 4) === yr; };
+    var list = rows.filter(function (r) {
+      return f.states.indexOf(r.time_state) !== -1 && (!f.brands.length || f.brands.indexOf(r.brand_key) !== -1) && (f.kind === 'all' || r.kind === f.kind) &&
+        (f.team === 'all' || (r.purchase || 'none') === f.team) && (f.what === 'all' || r.what === f.what) && (f.pay === 'all' || r.pay_status === f.pay);
+    });
+    var a = { contract: 0, contractTtas: 0, ttas: 0, estimate: 0, estimateTtas: 0, unpricedTtas: 0, unpricedList: [], billed: 0, received: 0, outstanding: 0, overdue30: 0,
+      months: [], byKind: {}, byWhat: {}, byTeam: {}, brands: [] };
+    var ids = {}, priced = {}, guessed = {}, label = {}, brands = {};
+    for (var m = 1; m <= 12; m++) a.months.push({ ym: yr + '-' + (m < 10 ? '0' : '') + m, actual: 0, estimate: 0 });
+    var dim = function (map, key, r) { var d = map[key] || (map[key] = { contract: 0, received_all: 0 }); if (r.value != null) { d.contract += r.value; d.received_all += r.received_all || 0; } };
+    list.forEach(function (r) {
+      a.billed += r.billed || 0; a.received += r.received || 0; a.outstanding += r.outstanding || 0; a.overdue30 += r.overdue30 || 0;
+      a.months.forEach(function (x) { var v = (r.months || {})[x.ym] || 0; if (r.months_estimated) x.estimate += v; else x.actual += v; });
+      var b = brands[r.brand_key] || (brands[r.brand_key] = { key: r.brand_key, names: {}, contract: 0, billed: 0, received: 0, received_all: 0 }), nm = String(r.brand || '').trim();
+      b.names[nm] = (b.names[nm] || 0) + 1; b.billed += r.billed || 0; b.received += r.received || 0;
+      if (!inYear(r)) return;
+      ids[r.agreement_id] = true; label[r.agreement_id] = r.tta_no || r.brand;
+      if (r.value != null) { priced[r.agreement_id] = true; a.contract += r.value; b.contract += r.value; b.received_all += r.received_all || 0; }
+      else if (r.estimate != null) { guessed[r.agreement_id] = true; a.estimate += r.estimate; }
+      dim(a.byKind, r.kind, r); if (r.what) dim(a.byWhat, r.what, r); dim(a.byTeam, r.purchase || 'none', r);
+    });
+    Object.keys(ids).forEach(function (id) { if (!priced[id] && !guessed[id]) a.unpricedList.push(label[id]); });
+    a.ttas = Object.keys(ids).length; a.contractTtas = Object.keys(priced).length; a.unpricedTtas = a.unpricedList.length;
+    a.estimateTtas = Object.keys(guessed).filter(function (id) { return !priced[id]; }).length;
+    a.brandOpts = Object.keys(brands).map(function (k) {
+      var b = brands[k], best = Object.keys(b.names).reduce(function (x, y) { return b.names[y] > b.names[x] ? y : x; });
+      return { key: k, name: best, contract: b.contract, billed: b.billed, received: b.received, received_all: b.received_all,
+        pctContract: b.contract > 0 ? Math.min(100, b.received_all * 100 / b.contract) : null, pctBilled: b.billed > 0 ? b.received * 100 / b.billed : null };
+    });
+    // the table lists brands with money this year; brandOpts (every brand of the rows) feeds the brand filter
+    a.brands = a.brandOpts.filter(function (b) { return b.contract || b.billed || b.received; }).sort(function (x, y) { return y.contract - x.contract || x.name.localeCompare(y.name); });
+    a.pick = function (fn) { return list.filter(function (r) { return fn(r, inYear(r)); }); };
+    return a;
+  }
+  // The rows behind one dashboard number: finAgg's own filtered rows, each with the amount the matching number counts from it
+  // (contract and estimate only for TTAs starting in the year; billed and received as sent; outstanding and overdue all time).
+  // where narrows to {brand: key, kind, what, team, overbilled}. The amounts add up to the number.
+  function finDrill(rows, f, metric, where) {
+    var w = where || {}, out = [];
+    var amt = {
+      contract: function (r, y) { return y && r.value != null ? r.value : 0; },
+      estimate: function (r, y) { return y && r.value == null && r.estimate != null ? r.estimate : 0; },
+      billed: function (r) { return r.billed || 0; }, received: function (r) { return r.received || 0; },
+      outstanding: function (r) { return r.outstanding || 0; }, overdue30: function (r) { return r.overdue30 || 0; }
+    }[metric];
+    finAgg(rows, f).pick(function (r, y) {
+      var n = amt(r, y);
+      if (n && (!w.brand || r.brand_key === w.brand) && (!w.kind || r.kind === w.kind) && (!w.what || r.what === w.what) && (!w.team || (r.purchase || 'none') === w.team) && (!w.overbilled || r.overbilled === true))
+        out.push({ agreement_id: r.agreement_id, tta_no: r.tta_no, brand: r.brand, kind: r.kind, what: r.what, time_state: r.time_state, amount: n, overbilled: r.overbilled === true });
+      return false;
+    });
+    return out;
+  }
+  var FIN_STATES = [['pending', 'รออนุมัติ'], ['live', 'ใช้งานอยู่'], ['soon', 'ใกล้หมด'], ['next', 'ยังไม่เริ่ม'], ['ended', 'หมดอายุ']];
+  var FIN_WHAT = { sign: 'เช่าป้าย', shelf: 'เช่าชั้นวาง', front: 'ป้ายหน้าร้าน (Storefront)', none: 'รอระบุตำแหน่ง' }, FIN_TEAM = { med: 'Med', nonmed: 'Nonmed', none: 'ยังไม่ระบุ' };
+  var fdash = { year: 0, today: '', rows: [], brands: [], kind: 'all', team: 'all', what: 'all', states: ['live', 'soon', 'next', 'ended'], pay: 'all', out: null, ysel: null, limit: 30, syncBrands: null, brandBtn: null, drill: false, sel: null, side: null, opener: null };
+  var FIN_MODULE = { id: 'finance', label: 'แดชบอร์ดการเงิน (Finance)', icon: 'chart' };
+  var finB = function (n) { return baht(Math.round(n)); };
+  var finShort = function (n) { return n >= 1000000 ? (n / 1000000).toFixed(2).replace(/\.?0+$/, '') + ' ล้าน' : finB(n); };
+  function finance() {
+    $('bar').hidden = true; show(''); $('view').textContent = '';
+    finLoad(fdash.year || Number(today().slice(0, 4)));
+  }
+  // Only a change of year asks the server again; every other filter repaints in the browser.
+  function finLoad(year) {
+    loading();
+    api('fin_dashboard', { year: year }).then(guard(function (d) {
+      done(); show(''); fdash.year = d.year; fdash.today = d.today; fdash.rows = d.rows || []; fdash.drill = d.drill === true;
+      var keys = {}; fdash.rows.forEach(function (r) { keys[r.brand_key] = true; }); fdash.brands = fdash.brands.filter(function (k) { return keys[k]; });
+      finPage();
+    })).catch(guard(function (e) { fail(e); if (fdash.ysel) fdash.ysel.value = String(fdash.year); }));
+  }
+  function finFilter() { return { year: fdash.year, brands: fdash.brands, kind: fdash.kind, team: fdash.team, what: fdash.what, states: fdash.states, pay: fdash.pay }; }
+  function finPage() {
+    var v = $('view'); v.textContent = ''; fdash.limit = 30;
+    var fr = el('div', 'filterrow');
+    var yg = el('div', 'fgroup'), ys = el('select', 'input'), y0 = Number(today().slice(0, 4)); fdash.ysel = ys;
+    ys.setAttribute('aria-label', 'ปี (พ.ศ.)'); yg.appendChild(el('span', 'cap', 'ปี (พ.ศ.)'));
+    for (var y = Math.min(y0 - 3, fdash.year); y <= Math.max(y0 + 1, fdash.year); y++) { var o = el('option', '', String(y + 543)); o.value = String(y); ys.appendChild(o); }
+    ys.value = String(fdash.year); ys.onchange = function () { fdash.sel = null; finLoad(Number(ys.value)); }; yg.appendChild(ys); fr.appendChild(yg);
+    // brands: search and tick several; the list is not redrawn on a tick, so the menu stays open under the pointer
+    var bg = el('div', 'fgroup'), bm = moreMenu(''), bs = bm.querySelector('summary'), pop = bm.querySelector('.pop'), blist = el('div', 'finbrands'), bq = el('input', 'input');
+    var opts = finAgg(fdash.rows, { year: fdash.year, brands: [], kind: 'all', team: 'all', what: 'all', states: FIN_STATES.map(function (s) { return s[0]; }), pay: 'all' }).brandOpts
+      .sort(function (x, y2) { return x.name.localeCompare(y2.name); });
+    bq.type = 'search'; bq.placeholder = 'ค้นหาแบรนด์'; bq.setAttribute('aria-label', 'ค้นหาแบรนด์');
+    function sumText() { bs.textContent = fdash.brands.length ? fdash.brands.length + ' แบรนด์' : 'ทั้งหมด'; }
+    function drawBrands() {
+      blist.textContent = ''; var q = bq.value.trim().toLowerCase(), hit = opts.filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) !== -1; });
+      hit.slice(0, 60).forEach(function (x) {
+        var lb = el('label', 'finopt'), cb = el('input'); cb.type = 'checkbox'; cb.checked = fdash.brands.indexOf(x.key) !== -1;
+        cb.onchange = function () { fdash.brands = fdash.brands.filter(function (k) { return k !== x.key; }); if (cb.checked) fdash.brands.push(x.key); sumText(); finPaint(); };
+        lb.appendChild(cb); lb.appendChild(document.createTextNode(x.name)); blist.appendChild(lb);
+      });
+      if (!hit.length) blist.appendChild(el('p', 'empty-note', 'ไม่พบแบรนด์'));
+      if (hit.length > 60) blist.appendChild(el('p', 'hint', 'แสดง 60 แบรนด์แรก พิมพ์ค้นหาเพื่อกรอง'));
+    }
+    bq.oninput = drawBrands; pop.appendChild(bq); pop.appendChild(blist);
+    pop.appendChild(button('ล้างแบรนด์ที่เลือก', 'alt', function () { fdash.brands = []; drawBrands(); sumText(); finPaint(); }));
+    fdash.syncBrands = function () { drawBrands(); sumText(); }; fdash.brandBtn = bs;
+    fdash.syncBrands(); bg.appendChild(el('span', 'cap', 'แบรนด์')); bg.appendChild(bm); fr.appendChild(bg);
+    function seg(label, opt, on, set) {
+      var g = el('div', 'fgroup'), s = el('div', 'seg'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', label); g.appendChild(el('span', 'cap', label));
+      var bt = opt.map(function (x) { var b = el('button', '', x[1]); b.type = 'button'; b.onclick = function () { set(x[0]); g.sync(); finPaint(); }; s.appendChild(b); return [x[0], b]; });
+      g.sync = function () { bt.forEach(function (x) { x[1].setAttribute('aria-pressed', String(on(x[0]))); }); };
+      g.sync(); g.appendChild(s); fr.appendChild(g); return g;
+    }
+    var wg;
+    seg('ประเภทรายการเช่า', [['all', 'ทั้งหมด'], ['cashier', CON_KIND.cashier], ['sign', CON_KIND.sign], ['deal', CON_KIND.deal]], function (k) { return fdash.kind === k; },
+      function (k) { fdash.kind = k; if (k !== 'sign') fdash.what = 'all'; wg.hidden = k !== 'sign'; wg.sync(); });
+    seg('ฝ่าย', [['all', 'ทั้งหมด'], ['med', 'Med'], ['nonmed', 'Nonmed'], ['none', 'ยังไม่ระบุ']], function (k) { return fdash.team === k; }, function (k) { fdash.team = k; });
+    wg = seg('สิ่งที่เช่า', [['all', 'ทั้งหมด']].concat(Object.keys(FIN_WHAT).map(function (k) { return [k, FIN_WHAT[k]]; })), function (k) { return fdash.what === k; }, function (k) { fdash.what = k; });
+    wg.hidden = fdash.kind !== 'sign';
+    seg('สถานะ (เลือกได้หลายอย่าง)', FIN_STATES, function (k) { return fdash.states.indexOf(k) !== -1; },
+      function (k) { fdash.states = fdash.states.indexOf(k) === -1 ? fdash.states.concat(k) : fdash.states.filter(function (x) { return x !== k; }); });
+    seg('การรับเงินจากเวนเดอร์', [['all', 'ทั้งหมด'], ['pending', PAY_TH.pending], ['partial', PAY_TH.partial], ['paid', PAY_TH.paid], ['none', PAY_TH.none]], function (k) { return fdash.pay === k; }, function (k) { fdash.pay = k; });
+    v.appendChild(fr);
+    v.appendChild(el('p', 'hint', 'ตัวกรองมีผลกับทุกส่วนในหน้านี้ · ข้อมูล ณ ' + thDate(fdash.today)));
+    fdash.out = el('div', 'finout'); v.appendChild(fdash.out); finPaint();
+  }
+  // a horizontal bar: the outer width is the share of max, the green part the share of that length already received
+  function finBar(len, max, paid, cls) {
+    var t = el('div', 'fintrack'), l = el('div', 'finlen ' + (cls || '')); l.style.width = (max > 0 ? Math.min(100, len * 100 / max) : 0) + '%';
+    if (paid != null) { var p = el('div', 'finpaid'); p.style.width = (len > 0 ? Math.min(100, paid * 100 / len) : 0) + '%'; l.appendChild(p); }
+    t.appendChild(l); return t;
+  }
+  function finPaint() {
+    var root = fdash.out, o = el('div', 'finmain'), side = el('aside', 'card floorpanel'); root.textContent = '';
+    var a = finAgg(fdash.rows, finFilter()), by = 'ปี ' + (fdash.year + 543);
+    // a click on a number opens the side panel with the TTAs behind it
+    var open = function (metric, where, label) { return function (e) { fdash.sel = { metric: metric, where: where, label: label }; fdash.opener = e && e.currentTarget; finPanel(true); }; };
+    var k = el('div', 'kpi'), cc = kpiCard('มูลค่าสัญญาที่ทำได้ (' + by + ')', finB(a.contract), 'บาท · จาก TTA ที่มียอด ' + a.contractTtas + '/' + a.ttas + ' ใบ', '', open('contract', null, 'มูลค่าสัญญาที่ทำได้ (' + by + ')'));
+    if (a.unpricedTtas) cc.appendChild(el('span', 'sub finest', 'ยังไม่มีทั้งยอดและราคา ' + a.unpricedTtas + ' ใบ: ' + a.unpricedList.slice(0, 3).join(', ') + (a.unpricedTtas > 3 ? ' และอีก ' + (a.unpricedTtas - 3) : '')));
+    if (a.estimateTtas) { // a button of its own: a button inside the card button is not valid
+      var ce = el('div', 'fincell'), eb = el('button', 'sub finest', '+ ประมาณตาม rate card ของ ' + a.estimateTtas + ' ใบที่ยังไม่มียอด ≈ ' + finB(a.estimate) + ' บาท (ไม่รวมในยอดจริง)');
+      eb.type = 'button'; eb.onclick = open('estimate', null, 'ประมาณตาม rate card (' + by + ')'); ce.appendChild(cc); ce.appendChild(eb); k.appendChild(ce);
+    } else k.appendChild(cc);
+    // a card is a button, so a second number to open goes in a button beside it
+    var withBtn = function (card, text, onClick) { var c = el('div', 'fincell'), b = el('button', 'sub finest', text); b.type = 'button'; b.onclick = onClick; c.appendChild(card); c.appendChild(b); return c; };
+    var bc0 = kpiCard('เรียกเก็บแล้ว (' + by + ')', finB(a.billed), 'บาท', '', open('billed', null, 'เรียกเก็บแล้ว (' + by + ')'));
+    var over = {}; finDrill(fdash.rows, finFilter(), 'billed', { overbilled: true }).forEach(function (r) { over[r.agreement_id] = true; });
+    var nOver = Object.keys(over).length;
+    k.appendChild(nOver ? withBtn(bc0, 'เรียกเก็บเกินมูลค่า ' + nOver + ' TTA', open('billed', { overbilled: true }, 'เรียกเก็บเกินมูลค่า TTA (' + by + ')')) : bc0);
+    k.appendChild(kpiCard('รับเงินจริง (' + by + ')', finB(a.received), 'บาท', 'ok', open('received', null, 'รับเงินจริง (' + by + ')')));
+    var oc = kpiCard('ค้างรับ (ณ วันนี้)', finB(a.outstanding), a.overdue30 ? 'บาท' : 'บาท · ไม่มียอดค้างเกิน 30 วัน', a.overdue30 ? 'warn' : '', open('outstanding', null, 'ค้างรับ (ณ วันนี้)'));
+    k.appendChild(a.overdue30 ? withBtn(oc, 'ค้างเกิน 30 วัน ' + finB(a.overdue30) + ' บาท', open('overdue30', null, 'ค้างเกิน 30 วัน (ณ วันนี้)')) : oc);
+    o.appendChild(k);
+    var cols = el('div', 'fincols'), c1 = el('section', 'card'), c2 = el('section', 'card');
+    c1.appendChild(el('h2', 'sec', 'สัญญา > เรียกเก็บ > รับจริง'));
+    var top = Math.max(a.contract, a.billed, a.received);
+    [['มูลค่าสัญญา', a.contract, 'c'], ['เรียกเก็บแล้ว', a.billed, ''], ['รับเงินจริง', a.received, 'r']].forEach(function (x) {
+      var r = el('div', 'finrow'), h = el('div', 'finhead'); h.appendChild(el('span', '', x[0])); h.appendChild(el('b', '', finB(x[1]) + ' บาท')); r.appendChild(h); r.appendChild(finBar(x[1], top, null, x[2])); c1.appendChild(r);
+    });
+    c1.appendChild(el('p', 'hint', 'มูลค่าสัญญานับทั้งก้อนของ TTA ที่เริ่มในปีนี้ เรียกเก็บและรับจริงนับตามวันที่ออกใบแจ้งหนี้และวันที่รับเงินในปีนี้'));
+    c2.appendChild(el('h2', 'sec', 'รายได้ตามช่วงเช่ารายเดือน (' + by + ')'));
+    var mtop = Math.max.apply(null, [1].concat(a.months.map(function (x) { return x.actual + x.estimate; }))), ch = el('div', 'finmonths'), sw = el('div', 'finlegend');
+    a.months.forEach(function (x) {
+      var c = el('div', 'fincol'), w = el('div', 'finbarwrap'), e = el('div', 'finbar est'), t = el('div', 'finbar act');
+      e.style.height = x.estimate * 100 / mtop + '%'; t.style.height = x.actual * 100 / mtop + '%';
+      c.appendChild(el('span', 'finv', x.actual ? finShort(x.actual) : '-')); if (x.estimate > 0) c.appendChild(el('span', 'finv finvest', '≈ ' + finShort(x.estimate))); // an estimate is never added into the actual
+      w.appendChild(e); w.appendChild(t); c.appendChild(w);
+      c.appendChild(el('span', '', TH_M[Number(x.ym.slice(5)) - 1])); ch.appendChild(c);
+    });
+    [['act', 'ยอดจริง'], ['est', 'ประมาณตาม rate card']].forEach(function (x) { var s = el('span'); s.appendChild(el('i', 'fswatch ' + x[0])); s.appendChild(document.createTextNode(x[1])); sw.appendChild(s); });
+    var cw = el('div', 'slotwrap'); cw.appendChild(ch); c2.appendChild(sw); c2.appendChild(cw);
+    var mf = fold('ตัวเลขรายเดือนเป็นตาราง', 'แทนกราฟ', false), mt = el('table', 'dtable'), mh = el('tr');
+    ['เดือน', 'ยอดจริง', 'ประมาณการ'].forEach(function (x) { var th = el('th', x === 'เดือน' ? '' : 'num', x); th.scope = 'col'; mh.appendChild(th); }); mt.appendChild(el('thead')).appendChild(mh);
+    var mb = el('tbody'); a.months.forEach(function (x) {
+      var tr = el('tr'); tr.appendChild(el('th', '', TH_M[Number(x.ym.slice(5)) - 1] + ' ' + (fdash.year + 543))).scope = 'row'; tr.appendChild(el('td', 'num', finB(x.actual))); tr.appendChild(el('td', 'num', finB(x.estimate))); mb.appendChild(tr);
+    }); mt.appendChild(mb); mf.body.appendChild(mt); c2.appendChild(mf.node);
+    cols.appendChild(c1); cols.appendChild(c2); o.appendChild(cols);
+    var dims = el('div', 'fincols');
+    [['แยกตามประเภท', a.byKind, CON_KIND, 'kind'], ['แยกตามสิ่งที่เช่า', a.byWhat, FIN_WHAT, 'what'], ['แยกตามฝ่าย', a.byTeam, FIN_TEAM, 'team']].forEach(function (d) {
+      var c = el('section', 'card'), keys = Object.keys(d[2]).filter(function (x) { return d[1][x]; }), mx = Math.max.apply(null, [0].concat(keys.map(function (x) { return d[1][x].contract; })));
+      c.appendChild(el('h2', 'sec', d[0])); c.appendChild(el('p', 'hint', 'ความยาว = มูลค่าสัญญา ส่วนสีเขียว = รับจริงสะสมของ TTA เหล่านั้น'));
+      if (!keys.length) c.appendChild(el('p', 'empty-note', 'ไม่มีข้อมูล'));
+      keys.forEach(function (x) {
+        var m = d[1][x], r = el('div', 'finrow'), h = el('div', 'finhead'), nb;
+        h.appendChild(el('span', '', d[2][x]));
+        if (m.contract) { // the whole row is a click target for the pointer; the number is the one for the keyboard
+          var wh = {}; wh[d[3]] = x; nb = el('button', 'linkbtn', finB(m.contract) + ' บาท'); nb.type = 'button'; nb.onclick = open('contract', wh, 'มูลค่าสัญญา · ' + d[2][x] + ' (' + by + ')');
+          r.classList.add('go'); r.onclick = (function (b) { return function (e) { if (e.target !== b) b.click(); }; })(nb);
+        } else nb = el('b', '', finB(m.contract) + ' บาท');
+        h.appendChild(nb); r.appendChild(h); r.appendChild(finBar(m.contract, mx, m.received_all));
+        r.appendChild(el('span', 'sub', m.contract > 0 ? 'รับแล้ว ' + finB(m.received_all) + ' บาท (' + Math.round(Math.min(100, m.received_all * 100 / m.contract)) + '%)' : 'ยังไม่มียอดสัญญา')); c.appendChild(r);
+      });
+      dims.appendChild(c);
+    });
+    o.appendChild(dims);
+    var bc = el('section', 'card'), tw = el('div', 'slotwrap'), t = el('table', 'dtable'), hr = el('tr');
+    bc.appendChild(el('h2', 'sec', 'แยกตามแบรนด์ (' + a.brands.length + ')'));
+    [['แบรนด์', ''], ['สัญญา', 'num'], ['เรียกเก็บ', 'num'], ['รับจริง', 'num'], ['% ของสัญญา', '', 'รับจริงสะสม ÷ มูลค่าสัญญา'], ['% ของที่เรียกเก็บ', '', 'รับจริง ÷ เรียกเก็บ ' + by]].forEach(function (x) {
+      var th = el('th', x[1], x[0]); th.scope = 'col'; if (x[2]) { th.appendChild(el('br')); th.appendChild(el('small', 'muted', x[2])); } hr.appendChild(th);
+    });
+    t.appendChild(el('thead')).appendChild(hr);
+    var tb = el('tbody'); a.brands.slice(0, fdash.limit).forEach(function (b) {
+      var tr = el('tr'), th = el('th'), pc = el('td'), pb = el('td'), bn = el('button', 'linkbtn', b.name);
+      // the name narrows the whole page to this brand; each number opens its TTAs
+      bn.type = 'button'; bn.onclick = function () { fdash.brands = [b.key]; fdash.sel = null; fdash.syncBrands(); finPaint(); window.scrollTo(0, 0); fdash.brandBtn.focus(); }; th.appendChild(bn);
+      th.scope = 'row'; tr.appendChild(th);
+      [['contract', 'มูลค่าสัญญา', b.contract], ['billed', 'เรียกเก็บแล้ว', b.billed], ['received', 'รับเงินจริง', b.received]].forEach(function (n) {
+        var td = el('td', 'num');
+        if (n[2]) { var nb2 = el('button', 'linkbtn', finB(n[2])); nb2.type = 'button'; nb2.onclick = open(n[0], { brand: b.key }, n[1] + ' · ' + b.name + ' (' + by + ')'); td.appendChild(nb2); } else td.textContent = finB(n[2]);
+        tr.appendChild(td);
+      });
+      if (b.pctContract == null) pc.textContent = '-'; else { pc.className = 'finpct'; pc.appendChild(finBar(100, 100, b.pctContract)); pc.appendChild(el('span', '', Math.round(b.pctContract) + '%')); }
+      pb.textContent = b.pctBilled == null ? '-' : Math.round(b.pctBilled) + '%'; tr.appendChild(pc); tr.appendChild(pb); tb.appendChild(tr);
+    });
+    t.appendChild(tb); tw.appendChild(t); bc.appendChild(tw);
+    if (a.brands.length > fdash.limit) bc.appendChild(button('แสดงเพิ่ม (' + (a.brands.length - fdash.limit) + ')', 'alt', function () { fdash.limit += 30; finPaint(); }));
+    if (!a.brands.length) bc.appendChild(el('p', 'empty-note', 'ไม่มีข้อมูลตามตัวกรองนี้'));
+    o.appendChild(bc);
+    var grid = el('div', 'floorgrid'); grid.appendChild(o); grid.appendChild(side); root.appendChild(grid); fdash.side = side; finPanel(false);
+  }
+  // The side panel: one line per TTA (its parts added up), what kind of part, a warning when billed is above the TTA value, a total equal to the number clicked.
+  function finOpen(g) {
+    con.selAg = g.id; con.sel = null; con.type = 'all'; con.what = 'all'; con.pay = 'all'; con.team = 'all'; con.needle = ''; con.view = g.state === 'pending' ? 'wait' : g.state;
+    con.backHome = { key: null, label: 'กลับแดชบอร์ดการเงิน', fn: function () { go('finance'); } }; window.scrollTo(0, 0); go('contracts');
+  }
+  function finPanel(focus) {
+    var p = fdash.side, s = fdash.sel; if (!p) return;
+    p.textContent = ''; p.hidden = !s; p.setAttribute('aria-label', 'รายการ TTA ของตัวเลขที่เลือก'); if (!s) return;
+    var rows = finDrill(fdash.rows, finFilter(), s.metric, s.where), by = {}, list = [], total = 0;
+    rows.forEach(function (r) {
+      var g = by[r.agreement_id]; if (!g) { g = by[r.agreement_id] = { id: r.agreement_id, name: r.tta_no || r.brand, brand: r.brand, state: r.time_state, amount: 0, kinds: [], over: false }; list.push(g); }
+      var kt = CON_KIND[r.kind] + (r.what ? ' · ' + FIN_WHAT[r.what] : ''); if (g.kinds.indexOf(kt) === -1) g.kinds.push(kt);
+      g.amount += r.amount; g.over = g.over || r.overbilled; total += r.amount;
+    });
+    list.sort(function (x, y) { return y.amount - x.amount; });
+    var head = el('div', 'card-head'), h = el('h3', '', s.label); h.tabIndex = -1; head.appendChild(h);
+    head.appendChild(button('ปิด', 'alt', function () { fdash.sel = null; finPanel(false); if (fdash.opener && fdash.opener.isConnected) fdash.opener.focus(); })); p.appendChild(head);
+    if (!list.length) p.appendChild(el('p', 'empty-note', 'ไม่มีรายการในตัวเลขนี้'));
+    var ul = el('ul', 'finttas');
+    list.forEach(function (g) {
+      var li = el('li', 'fintta'), hd = el('div', 'finhead'), nm;
+      if (fdash.drill) { nm = el('button', 'linkbtn', g.name); nm.type = 'button'; nm.onclick = function () { finOpen(g); }; } else nm = el('b', '', g.name);
+      hd.appendChild(nm); hd.appendChild(el('b', '', finB(g.amount) + ' บาท')); li.appendChild(hd);
+      li.appendChild(el('span', 'sub', g.brand + ' · ' + g.kinds.join(', ')));
+      if (g.over) li.appendChild(el('span', 'chip warn', 'ยอดเรียกเก็บเกินมูลค่า TTA ตรวจงวดเงิน'));
+      ul.appendChild(li);
+    });
+    p.appendChild(ul);
+    var tl = el('div', 'finhead fintotal'); tl.appendChild(el('span', '', 'รวม ' + list.length + ' TTA')); tl.appendChild(el('b', '', finB(total) + ' บาท')); p.appendChild(tl);
+    if (focus) h.focus();
+  }
   // The modules this person sees. More modules (cashier shelves, header signs) join this list when they exist.
   function modules() {
     var r = sess.staff.role;
+    if (r === 'EXEC') return [FIN_MODULE];
     if (r === 'WAREHOUSE') return [{ id: 'home', label: 'ค้นหา', icon: 'home' }];
     if (r === 'STAFF') return [{ id: 'home', label: 'ภาพรวม (Dashboard)', icon: 'home' }, { id: 'floor', label: 'ผังร้าน (Store Layout)', icon: 'floor' }, { id: 'events', label: 'กิจกรรมในร้าน (In-store Events)', icon: 'events' }];
     var m = [{ id: 'home', label: 'ภาพรวม (Dashboard)', icon: 'home' }, { id: 'media', label: 'สื่อ (Media)', icon: 'media' }, { id: 'cashier', label: 'ชั้นแคชเชียร์ (Cashier Shelf)', icon: 'cashier' }, { id: 'floor', label: 'ผังร้าน (Store Layout)', icon: 'floor' }, { id: 'contracts', label: 'TTA (Trade Agreements)', icon: 'contract' }, { id: 'inventory', label: 'พื้นที่ขาย (Inventory)', icon: 'shelf' }, { id: 'events', label: 'กิจกรรมในร้าน (In-store Events)', icon: 'events' }];
+    if (isContract() || (sess.staff.topics || []).indexOf('finance') !== -1) m.splice(5, 0, FIN_MODULE); // after TTA
     if (isApprover() || isContract()) m.push({ id: 'settings', label: 'ตั้งค่า', icon: 'gear' });
     return m;
   }
   var whoText = '', roleText = '', current = 'home';
-  function setCurrent(id) { current = id; if (id !== 'floor') flo.backTo = null; if (id !== 'contracts') con.backHome = null; if (id !== 'inventory') inv.back = null; renderNav(); var m = modules().filter(function (x) { return x.id === id; })[0]; $('title').textContent = m ? m.label : 'การวางสื่อในร้าน'; }
+  function setCurrent(id) { current = id; if (id !== 'floor') flo.backTo = null; if (id !== 'contracts') { con.backHome = null; con.selAg = null; } if (id !== 'inventory') inv.back = null; renderNav(); var m = modules().filter(function (x) { return x.id === id; })[0]; $('title').textContent = m ? m.label : 'การวางสื่อในร้าน'; }
   function renderNav() {
     var mods = modules(), nav = $('nav'); nav.textContent = '';
     $('app').classList.toggle('solo', mods.length < 2);
@@ -6133,16 +6428,16 @@
   function route() {
     if (!sess) return;
     var id = (location.hash || '#/home').slice(2).split('/')[0];
-    if (!modules().some(function (m) { return m.id === id; })) id = 'home';
+    if (!modules().some(function (m) { return m.id === id; })) id = modules()[0].id; // EXEC has no home page
     navSeq++; setCurrent(id); $('app').classList.remove('open'); $('bar').hidden = true; show('');
-    if (id === 'media') loadOffice(); else if (id === 'cashier') cashier(); else if (id === 'floor') floor(); else if (id === 'contracts') contracts(); else if (id === 'inventory') inventory(); else if (id === 'events') events(); else if (id === 'settings') settings(); else showHome();
+    if (id === 'media') loadOffice(); else if (id === 'cashier') cashier(); else if (id === 'floor') floor(); else if (id === 'contracts') contracts(); else if (id === 'inventory') inventory(); else if (id === 'events') events(); else if (id === 'settings') settings(); else if (id === 'finance') finance(); else showHome();
   }
 
   // ---------- start ----------
   function start(s) {
     sess = s;
     whoText = (s.staff.n || '') + (s.staff.un ? ' · ' + s.staff.un : ''); roleText = (ROLE_TH[s.staff.role] || s.staff.role || '') + (s.staff.role !== 'ADMIN' && (s.staff.topics || []).indexOf('contract') !== -1 ? ' · ผู้อนุมัติ TTA' : '');
-    show('');
+    show(''); $('gs').closest('.gsearch').style.display = s.staff.role === 'EXEC' ? 'none' : ''; // EXEC may call fin_dashboard only: no search
     if (isOffice()) {
       var unitsReq = api('units').then(function (d) { units = d.units || []; people = d.people || []; }).catch(function () { units = []; people = []; });
       api('types_list').then(function (d) { types = d.types.filter(function (t) { return t.active; }); return unitsReq; })
@@ -6154,10 +6449,10 @@
   $('menu').onclick = function () { $('app').classList.toggle('open'); };
   $('scrim').onclick = function () { $('app').classList.remove('open'); };
   $('gs').onkeydown = function (e) {
-    if (e.key !== 'Enter' || !$('gs').value.trim() || !sess) return;
+    if (e.key !== 'Enter' || !$('gs').value.trim() || !sess || sess.staff.role === 'EXEC') return;
     pendingQuery = $('gs').value.trim(); $('gs').value = ''; go('home');
   };
-  window.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('gs').focus(); } });
+  window.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !(sess && sess.staff.role === 'EXEC')) { e.preventDefault(); $('gs').focus(); } });
   var q = new URLSearchParams(location.search), sso = q.get('sso');
   if (sso) {
     // q = a case the LINE card's "open" button asked for (via Job Tracker): shown as a search on the home page
