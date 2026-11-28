@@ -245,7 +245,9 @@
   .rents label.f { margin-bottom: 0; }
   .floorgrid { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; margin-bottom: var(--space-4); }
   .floorplan { flex: 3 1 var(--size-plan); min-width: 0; margin-bottom: 0; }
-  .floorpanel { flex: 1 1 var(--size-pane); min-width: 0; position: sticky; top: calc(var(--size-bar) + var(--size-target-lg) + var(--space-5)); margin-bottom: 0; }
+  /* Sticky beside a long list: capped to the window and scrolls on its own, or its lower part is out of reach until the list ends. */
+  .floorpanel { flex: 1 1 var(--size-pane); min-width: 0; position: sticky; top: calc(var(--size-bar) + var(--size-target-lg) + var(--space-5)); margin-bottom: 0;
+    max-height: calc(100vh - var(--size-bar) - var(--size-target-lg) - 2 * var(--space-5)); overflow-y: auto; overscroll-behavior: contain; }
   /* Jump links to the sections of a branch page: the place list is long, so they stay in reach while scrolling. */
   .jumpbar { position: sticky; top: var(--size-bar); z-index: 2; width: fit-content; max-width: 100%; margin-bottom: var(--space-4); border: 1px solid var(--c-line); }
   .jumpto { scroll-margin-top: calc(var(--size-bar) + var(--size-target-lg) + var(--space-5)); }
@@ -3235,7 +3237,7 @@
       .catch(function (e) { body.textContent = ''; show(e.message, 'err'); });
   }
   // repaint the tab; the page clears the message bar on the way, so the result just shown stays
-  function bkReload() { var m = $('msg'), t = m.hidden ? '' : m.textContent, k = /err/.test(m.className) ? 'err' : ''; inv.reuse = true; inventory(); if (t) show(t, k); }
+  function bkReload() { var m = $('msg'), t = m.hidden ? '' : m.textContent, k = /\berr\b/.test(m.className) ? 'err' : ''; inv.reuse = true; inventory(); if (t) show(t, k); }
   function bkPaint(body, cart, L) {
     body.textContent = '';
     bks.count = cart ? cart.lines.length : 0; bkBadge();
