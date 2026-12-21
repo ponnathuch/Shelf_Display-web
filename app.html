@@ -489,8 +489,9 @@
   .prow > .punit { align-self: center; color: var(--c-ink-2); font-size: var(--fs-s); }
   .prow > label.check { grid-column: 8; align-self: center; }
   .prow > .btn { grid-column: 9; align-self: center; }
-  .ratelist > h3.sec { margin-top: var(--space-6); }
-  .ratelist > h3.sec:first-child { margin-top: var(--space-4); }
+  .rategroup > .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--space-2) var(--space-3); }
+  .rategroup > .card-head h3 { font-size: var(--fs-l); }
+  .rategroup > .prow:last-child { border-bottom: 0; }
   @media (max-width: 640px) {
     .prow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .prow > b, .prow > .pname, .prow .span3, .prow .span5 { grid-column: 1 / -1; }
@@ -2138,11 +2139,15 @@
           if (draft) { st.appendChild(el('span', 'chip warn', 'ร่าง ยังไม่ยืนยัน')); if (d.can_edit) act.appendChild(confirmBtn(rows)); }
           else st.appendChild(el('span', 'sub', rows.length ? 'ยืนยันแล้ว ' + rows.length + ' รายการ' : 'ยังไม่มีราคาของปีนี้'));
           if (d.can_edit) { if (act.firstChild) act.appendChild(document.createTextNode(' ')); act.appendChild(nextBtn()); }
-          [['shelf', 'ชั้นวาง'], ['other', 'รายการอื่น (สื่อ อบรม ชั้นของเวนเดอร์)']].forEach(function (g) {
+          // two big groups, each its own box (user 2026-12-21: tell at a glance there are two)
+          [['shelf', 'ชั้นวาง', 'k-tta', 'คิดตามจำนวนชั้นนับจากบน ใช้กับ Section ชั้นวางในผัง'], ['other', 'รายการอื่น', 'k-step', 'สื่อ อบรม และชั้นของเวนเดอร์ ราคาต่อหน่วย']].forEach(function (g) {
             var part = rows.filter(function (x) { return x.kind === g[0]; }); if (!part.length && g[0] === 'shelf') return;
-            list.appendChild(el('h3', 'sec', g[1]));
-            part.forEach(function (x) { list.appendChild(rateRow(x)); });
-            if (g[0] === 'other' && d.can_edit) list.appendChild(newRow(draft));
+            var grp = el('section', 'agcard rategroup ' + g[2]), head = el('div', 'card-head');
+            head.appendChild(el('h3', '', g[1])); head.appendChild(el('span', 'chip', part.length + ' รายการ')); head.appendChild(el('span', 'sub', g[3]));
+            grp.appendChild(head);
+            part.forEach(function (x) { grp.appendChild(rateRow(x)); });
+            if (g[0] === 'other' && d.can_edit) grp.appendChild(newRow(draft));
+            list.appendChild(grp);
           });
         }
         // next year's card = a draft copy of the latest year, edited and confirmed like any draft
