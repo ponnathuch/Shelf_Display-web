@@ -3096,11 +3096,18 @@
   // ---------- Display booking (docs/DESIGN-booking.md): cart -> request (keeps its places 7 days) -> booked ----------
   // a confirmed booking sends its TTA within 30 days (design answer 3); counted in Bangkok calendar days from the
   // confirmation, the same count as the LINE reminders and the Job Tracker card (shd-digest bkkDay)
-  function bkTtaDue(b) {
+  // days left of the 30 to make a TTA from a confirmed booking, counted in Bangkok days; NaN when not confirmed
+  function bkTtaLeft(b) {
     var day = function (ms) { return Math.floor((ms + 7 * 3600000) / 86400000); };
-    var left = 30 - (day(Date.now()) - day(Date.parse(b.decided_at)));
-    return isNaN(left) ? '' : left >= 0 ? 'ส่ง TTA ภายใน ' + left + ' วัน' : 'เกิน 30 วัน ยังไม่มี TTA';
+    return 30 - (day(Date.now()) - day(Date.parse(b.decided_at)));
   }
+  function bkTtaDue(b) {
+    var left = bkTtaLeft(b);
+    return isNaN(left) ? '' : left >= 0 ? 'ต้องสร้าง TTA ใน ' + left + ' วัน' : 'เกิน 30 วัน ยังไม่มี TTA (เกิน ' + -left + ' วัน)';
+  }
+  // red once past 30 days, orange from day 20 (when LINE starts reminding)
+  function bkTtaCls(b) { var left = bkTtaLeft(b); return left < 0 ? 'err' : left <= 10 ? 'warn' : ''; }
+  function bkNeedsTta(b) { return b.status === 'booked' && !b.contract_id; }
   // the TTA page with the line made from a booking open
   function bkOpenTta(t, b) {
     con.sel = 's' + t.contract_id; con.type = 'all'; con.what = 'all'; con.pay = 'all'; con.team = 'all'; con.needle = '';
@@ -3339,7 +3346,13 @@
       b.onclick = function () { bks.mine = x[0]; bkPaint(body, cart, L); }; seg.appendChild(b);
     });
     bar.appendChild(seg); lc.appendChild(bar);
-    var rows = L.bookings.filter(function (b) { return !bks.mine || b.owner_user === L.me; });
+    // bookings still waiting for a TTA come first, fewest days left on top, so none sits unseen
+    var rows = L.bookings.filter(function (b) { return !bks.mine || b.owner_user === L.me; })
+      .map(function (b, i) { return [b, i]; })
+      .sort(function (x, y) {
+        var a = bkNeedsTta(x[0]), c = bkNeedsTta(y[0]);
+        return a !== c ? (a ? -1 : 1) : a ? (bkTtaLeft(x[0]) - bkTtaLeft(y[0])) || x[1] - y[1] : x[1] - y[1];
+      }).map(function (x) { return x[0]; });
     var waiting = rows.filter(function (b) { return b.status === 'held' && b.live && !bkIssues(b).length; });
     if (L.can_decide && waiting.length) {
       bar.appendChild(button('ยืนยันที่เลือก (ผ่านกฎแล้ว)', '', function () {
@@ -3372,7 +3385,10 @@
         var s = BK_ST[b.status] || [b.status, ''], c8 = el('td'); c8.appendChild(el('span', 'chip ' + s[1], s[0]));
         if (b.status === 'held' && b.live) c8.appendChild(el('small', '', ' ถึง ' + thTime(b.held_until) + (b.extended ? ' (ต่อแล้ว)' : '')));
         if (b.status === 'held' && b.live && bkIssues(b).length) c8.appendChild(el('small', 'chip err', 'ไม่ผ่านกฎ ' + bkIssues(b).length + ' ข้อ เปิดดูเพื่อตรวจ'));
-        if (b.status === 'booked') c8.appendChild(el('small', '', (b.auto_confirmed ? 'ระบบยืนยัน · ' : '') + (b.contract_id ? 'มี TTA แล้ว' : bkTtaDue(b))));
+        if (b.status === 'booked') {
+          if (b.auto_confirmed) c8.appendChild(el('small', '', ' ระบบยืนยัน'));
+          c8.appendChild(b.contract_id ? el('small', '', ' · มี TTA แล้ว') : el('span', 'chip ' + bkTtaCls(b), bkTtaDue(b)));
+        }
         if (b.decide_note) c8.appendChild(el('small', '', ' ' + b.decide_note));
         tr.appendChild(c8); tb.appendChild(tr);
       });
@@ -3416,7 +3432,10 @@
         tp.appendChild(el('span', 'chip ' + ts[1], ts[0])); tp.appendChild(document.createTextNode(' ' + (tt.tta_no ? 'เลข ' + tt.tta_no : 'ยังไม่ใส่เลข TTA') + ' '));
         var ob = el('button', 'linkbtn', 'เปิด TTA'); ob.type = 'button'; ob.onclick = function () { bkOpenTta(tt, b); }; tp.appendChild(ob);
         det.appendChild(tp);
-      } else if (b.status === 'booked') det.appendChild(el('p', 'hint', 'ขั้นต่อไป: สร้าง TTA จากใบจองนี้ ' + bkTtaDue(b) + ' (นับจากวันยืนยัน)'));
+      } else if (b.status === 'booked') {
+        var due = el('p'); due.appendChild(el('span', 'chip ' + bkTtaCls(b), bkTtaDue(b)));
+        due.appendChild(document.createTextNode(' ขั้นต่อไป: สร้าง TTA จากใบจองนี้ (นับ 30 วันจากวันยืนยัน)')); det.appendChild(due);
+      }
       det.appendChild(bkLineTable(b, null)); det.appendChild(el('p', '', bkSums(b)));
       var acts = el('div', 'toolbar');
       if (r.can_tta) {
