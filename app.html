@@ -575,13 +575,21 @@
   .more .pop .btn { width: 100%; text-align: left; justify-content: flex-start; border-color: transparent; }
   .more .pop .btn.danger { border-top: 1px solid var(--c-line); border-radius: 0 0 var(--radius-s) var(--radius-s); }
   /* the TTA of a rental line: one card - title and status, main actions, facts, lines, files, history */
-  .agcard { margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--c-line); border-radius: var(--radius-m); background: var(--c-surface-2); }
+  .agcard { margin-top: var(--space-5); padding: var(--space-4); border: 1px solid var(--c-line-strong); border-left: 4px solid var(--card-accent, var(--c-line-strong)); border-radius: var(--radius-m); background: var(--c-surface-2); }
+  .agcard.k-tta { --card-accent: var(--c-brand); }
+  .agcard.k-step { --card-accent: var(--c-ok); }
+  .agcard.k-money { --card-accent: var(--c-warn); }
+  .agcard.k-photo { --card-accent: var(--c-ink-3); }
+  /* Header strip so each section reads as its own block */
+  .agcard > .card-head, .agcard > h3 { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-3); padding: var(--space-3) var(--space-4);
+    background: var(--c-surface); border-bottom: 1px solid var(--c-line); border-radius: var(--radius-m) var(--radius-m) 0 0; }
   .agcard > .card-head h3 { margin: 0; }
   .paysave { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--c-line); }
   /* one payment or one instalment: a small box, its fields side by side */
   .paycard .brow { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); align-items: end; gap: var(--space-2) var(--space-3);
     margin-top: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-s); }
   .paycard .brow label.f { margin: 0; }
+  .paycard > label.f { margin-top: var(--space-3); }
   .paycard .brow > .chip { justify-self: start; }
   .paycard .brow > .btn { justify-self: start; }
   .agcard .eyebrow { font-size: var(--fs-xs); color: var(--c-ink-3); }
@@ -4374,7 +4382,7 @@
   }
   // Vendor money of one agreement (payments received and dues expected): approvers and finance only; the server sends it to no one else
   function agPayPanel(p, a) {
-    var box = el('section', 'agcard paycard'), list = (a.payments || []).map(function (x) { return { dp_no: x.dp_no || '', received_on: x.received_on || '', amount: x.amount == null ? '' : x.amount, memo_no: x.memo_no || '', note: x.note || '' }; });
+    var box = el('section', 'agcard paycard k-money'), list = (a.payments || []).map(function (x) { return { dp_no: x.dp_no || '', received_on: x.received_on || '', amount: x.amount == null ? '' : x.amount, memo_no: x.memo_no || '', note: x.note || '' }; });
     var dues = (a.dues || []).map(function (x) { return { id: x.id, due_on: x.due_on || '', amount: x.amount == null ? '' : x.amount, note: x.note || '', dp_no: x.dp_no || '', invoice_no: x.invoice_no || '' }; });
     var stSel = el('select', 'input'); Object.keys(PAY_TH).forEach(function (k) { var o = el('option', '', PAY_TH[k]); o.value = k; if (k === (a.pay_status || 'pending')) o.selected = true; stSel.appendChild(o); });
     var ps = a.pay_status || 'pending', th = el('div', 'card-head'), tl = el('div');
@@ -4655,7 +4663,7 @@
   }
   function agBlock(p, r) {
     var a = r.ag; if (!a) return;
-    var box = el('section', 'agcard'), live = a.status !== 'cancelled', review = a.status === 'active' && a.needs_review;
+    var box = el('section', 'agcard k-tta'), live = a.status !== 'cancelled', review = a.status === 'active' && a.needs_review;
     var mine = a.registrant_user === (sess.staff && sess.staff.u), waiting = a.status === 'pending' || review;
     var th = el('div', 'card-head'), tl = el('div');
     if (r.kind !== 'deal') tl.appendChild(el('div', 'eyebrow', 'TTA ที่รายการนี้อยู่'));
@@ -4746,7 +4754,7 @@
   }
   // Install photos from the branches: Job Tracker opens one job per branch; progress and the photo report live there.
   function installBox(p, r) {
-    var c = r.c, box = el('section', 'agcard'), info = el('p', 'sub', c.jt_batch_code ? 'ชุดงาน ' + c.jt_batch_code + ' กำลังโหลดความคืบหน้า...' : 'ยังไม่ได้ขอรูปติดตั้งจากสาขา');
+    var c = r.c, box = el('section', 'agcard k-photo'), info = el('p', 'sub', c.jt_batch_code ? 'ชุดงาน ' + c.jt_batch_code + ' กำลังโหลดความคืบหน้า...' : 'ยังไม่ได้ขอรูปติดตั้งจากสาขา');
     box.appendChild(el('h3', '', 'รูปติดตั้งจากสาขา')); box.appendChild(info);
     if (c.jt_batch_code) {
       api('install_status', { kind: r.kind, id: c.id }).then(function (d) {
@@ -4792,7 +4800,7 @@
   }
   // Where the line stands, top to bottom; the buttons stay in their own sections (TTA, money queue)
   function ttaProgress(p, r) {
-    var s = r._s || ttaStage(r), a = r.ag || {}, box = el('section', 'agcard');
+    var s = r._s || ttaStage(r), a = r.ag || {}, box = el('section', 'agcard k-step');
     box.appendChild(el('h3', '', 'ความคืบหน้า' + (a.flow && a.flow.name ? ' · workflow ' + a.flow.name : '')));
     var ol = el('ol', 'vsteps');
     TTA_STEPS.forEach(function (name, i) {
