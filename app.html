@@ -191,6 +191,47 @@
   ol.track .t { font-weight: 600; }
   ol.track .chips { margin-top: var(--space-1); }
   .queue-h { margin: var(--space-3) 0 var(--space-2); font-size: var(--fs-s); color: var(--c-ink-2); }
+  /* stage cards and step dots (TTA and booking lists) */
+  .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--size-kpi-min), 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+  .stage { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-target-lg); padding: var(--space-3); background: var(--c-surface);
+    border: 1px solid var(--c-line); border-radius: var(--radius-m); cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .stage:hover { border-color: var(--c-brand-line); background: var(--c-brand-soft); }
+  .stage[aria-pressed="true"] { border-color: var(--c-brand); background: var(--c-brand-soft); }
+  .stage:focus-visible { outline: var(--outline-w) solid var(--focus); outline-offset: var(--outline-w); }
+  .stage .num { display: grid; place-items: center; flex: none; width: var(--size-icon-l); height: var(--size-icon-l); border-radius: var(--radius-pill);
+    background: var(--c-surface-2); border: 1px solid var(--c-line-strong); font-weight: bold; }
+  .stage .t { flex: 1; min-width: 0; }
+  .stage .t b { display: block; }
+  .stage .t small { color: var(--c-ink-2); font-size: var(--fs-xs); }
+  .stage .n { font-size: var(--fs-l); font-weight: bold; text-align: right; }
+  .stage .late { display: block; color: var(--c-warn); font-size: var(--fs-xs); font-weight: normal; }
+  .stagebar { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  svg.si { width: 1em; height: 1em; }
+  .track { display: inline-grid; grid-auto-flow: column; grid-auto-columns: calc(var(--size-target) * 1.5); vertical-align: middle; }
+  .track .step { position: relative; display: flex; flex-direction: column; align-items: center; font-size: var(--fs-xs); color: var(--c-ink-3); text-align: center; line-height: 1.3; }
+  .track .step::before { content: ''; position: absolute; top: calc(var(--size-icon) / 2); right: 50%; width: 100%; height: var(--outline-w); background: var(--c-line-strong); z-index: 0; }
+  .track .step:first-child::before { display: none; }
+  .track .step.done::before, .track .step.now::before, .track .step.stop::before { background: var(--c-ok); }
+  .sdot { position: relative; z-index: 1; display: grid; place-items: center; width: var(--size-icon); height: var(--size-icon); border-radius: var(--radius-pill);
+    background: var(--c-surface-2); border: 1px solid var(--c-line-strong); font-weight: bold; font-size: var(--fs-xs); color: var(--c-ink-3); }
+  .done > .sdot { background: var(--c-ok); color: var(--c-on-brand); border-color: var(--c-ok); }
+  .track .step.done { color: var(--c-ok); }
+  .now > .sdot { background: var(--c-warn-soft); color: var(--c-warn); border: var(--outline-w) solid var(--c-warn); }
+  .track .step.now { color: var(--c-ink); font-weight: bold; }
+  .stop > .sdot { background: var(--c-err-soft); color: var(--c-err); border-color: var(--c-err-line); }
+  .track .step.stop { color: var(--c-err); font-weight: bold; }
+  .skip > .sdot { background: transparent; border-style: dashed; }
+  .vsteps { list-style: none; margin: 0; padding: 0; }
+  .vs { position: relative; display: grid; grid-template-columns: var(--size-icon) minmax(0, 1fr); gap: var(--space-3); padding-bottom: var(--space-3); }
+  .vs::before { content: ''; position: absolute; left: calc(var(--size-icon) / 2); top: var(--size-icon); bottom: 0; width: var(--outline-w); background: var(--c-line-strong); }
+  .vs:last-child::before { display: none; }
+  .vs.done::before { background: var(--c-ok); }
+  .vs > div > b, .vs > div > .sub { display: block; }
+  .vs.future > div > b { color: var(--c-ink-3); font-weight: normal; }
+  .now-box { margin-top: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--c-warn-line); background: var(--c-warn-soft); border-radius: var(--radius-s); }
+  .now-box.err { border-color: var(--c-err-line); background: var(--c-err-soft); }
+  .now-box > * { display: block; }
+  @media (max-width: 640px) { .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stage .t small { display: none; } .stage .t .late { display: block; } }
   .formpart .specrow { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-s); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
   .formpart .specno { flex-basis: 100%; }
   .formpart .specrow label.f.wide { flex: 1 1 100%; }
@@ -3124,6 +3165,47 @@
           : x.rule === 'max_brands' ? at + (x.item === 'Hanging strip' ? 'ป้ายแขวน' : 'ป้ายตั้งหน้าร้าน') + 'ในสาขานี้มีครบ ' + x.max + ' แบรนด์แล้ว' : at + x.rule;
   }
   function bkIssues(b) { return Array.isArray(b.rule_issues) ? b.rule_issues : []; }
+  // Step dots shared by the TTA and booking lists. A stage s: { k: current step, stop: ended at k, calm: k is reached not waited on, skip: [steps that do not apply] }
+  var SICON = {
+    check: '<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+    x: '<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+  };
+  function stepState(s, k, n) {
+    if ((s.skip || []).indexOf(k) >= 0) return 'skip';
+    if (k < s.k) return 'done';
+    if (k > s.k) return 'future';
+    return s.stop ? 'stop' : s.calm && k === n ? 'done' : 'now';
+  }
+  function stepDot(c, k) { var d = el('span', 'sdot'); if (c === 'done') d.innerHTML = SICON.check; else if (c === 'stop') d.innerHTML = SICON.x; else if (c !== 'skip') d.textContent = k; return d; }
+  function stepTrack(names, s) {
+    var t = el('span', 'track'); t.setAttribute('role', 'img');
+    t.setAttribute('aria-label', (s.stop ? 'หยุดที่ขั้น ' : 'ขั้น ') + s.k + ' จาก ' + names.length + ' ' + names[s.k - 1]);
+    names.forEach(function (n, i) {
+      var c = stepState(s, i + 1, names.length), st = el('span', 'step ' + c); st.setAttribute('aria-hidden', 'true');
+      st.appendChild(stepDot(c, i + 1)); st.appendChild(el('span', '', c === 'skip' ? 'ไม่มี' : n)); t.appendChild(st);
+    });
+    return t;
+  }
+  // Stage cards over a list: defs [[key, title, hint, late label]], count(key) -> [n, late]
+  function stageCards(defs, cur, count, pick) {
+    var box = el('div', 'stages');
+    defs.forEach(function (d, i) {
+      var c = count(d[0]), b = el('button', 'stage'); b.type = 'button'; b.setAttribute('aria-pressed', String(cur === d[0]));
+      b.appendChild(el('span', 'num', String(i + 1)));
+      var t = el('span', 't'); t.appendChild(el('b', '', d[1])); t.appendChild(el('small', '', d[2])); if (c[1]) t.appendChild(el('small', 'late', d[3] + ' ' + c[1])); b.appendChild(t);
+      b.appendChild(el('span', 'n', String(c[0])));
+      b.setAttribute('aria-label', d[1] + ' ' + c[0] + ' รายการ' + (c[1] ? ' · ' + d[3] + ' ' + c[1] + ' รายการ' : '') + ' (กดเพื่อกรอง)');
+      b.onclick = function () { pick(cur === d[0] ? 'all' : d[0]); };
+      box.appendChild(b);
+    });
+    return box;
+  }
+  var BK_STEPS = ['ส่งคำขอ', 'จองแล้ว', 'มี TTA'];
+  function bkStage(b) {
+    if (b.status === 'held' && b.live) return { k: 1, view: 'check' };
+    if (b.status === 'booked') return b.contract_id ? { k: 3, view: 'tta', calm: true } : { k: 2, view: 'make', tone: bkTtaCls(b) };
+    return { k: b.status === 'cancelled' && b.decided_at ? 2 : 1, stop: true, view: 'end' };
+  }
   var BK_ST = { held: ['กันไว้ รอยืนยัน', 'warn'], booked: ['จองแล้ว', 'ok'], released: ['หมดเวลากัน', ''], cancelled: ['ยกเลิกแล้ว', ''], rejected: ['ส่งกลับ', 'err'] };
   function thTime(ts) { var t = bkk(ts); return thDate(t.slice(0, 10)) + ' ' + t.slice(11, 16) + ' น.'; }
   // what "+ ตะกร้า" asks for at a free place: the whole Section, else its first run of free shelves, else the place (its sign)
@@ -3346,12 +3428,21 @@
       b.onclick = function () { bks.mine = x[0]; bkPaint(body, cart, L); }; seg.appendChild(b);
     });
     bar.appendChild(seg); lc.appendChild(bar);
-    // bookings still waiting for a TTA come first, fewest days left on top, so none sits unseen
-    var rows = L.bookings.filter(function (b) { return !bks.mine || b.owner_user === L.me; })
+    var mineRows = L.bookings.filter(function (b) { return !bks.mine || b.owner_user === L.me; });
+    var bkView = bks.stage || 'all';
+    lc.insertBefore(stageCards([['check', 'รอตรวจ', 'ไม่ผ่านกฎ รอ Merchandise', 'ใกล้หมดเวลากัน'], ['make', 'รอสร้าง TTA', 'จองแล้ว นับ 30 วัน', 'เหลือไม่ถึง 10 วัน'],
+      ['tta', 'มี TTA', 'ทำต่อที่หน้า TTA', ''], ['end', 'ไม่ได้ไปต่อ', 'ส่งกลับ หมดเวลากัน ยกเลิก', '']], bkView, function (k) {
+      var g = mineRows.filter(function (b) { return bkStage(b).view === k; });
+      return [g.length, g.filter(function (b) { var x = bkStage(b); return x.view === 'make' ? !!x.tone : x.view === 'check' && Date.parse(b.held_until) - Date.now() < 2 * 86400000; }).length];
+    }, function (k) { bks.stage = k; bkPaint(body, cart, L); }), bar);
+    // held bookings first (hold ending soonest on top), then those waiting for a TTA (fewest days left on top), so none sits unseen
+    var rows = mineRows.filter(function (b) { return bkView === 'all' || bkStage(b).view === bkView; })
       .map(function (b, i) { return [b, i]; })
       .sort(function (x, y) {
-        var a = bkNeedsTta(x[0]), c = bkNeedsTta(y[0]);
-        return a !== c ? (a ? -1 : 1) : a ? (bkTtaLeft(x[0]) - bkTtaLeft(y[0])) || x[1] - y[1] : x[1] - y[1];
+        var rk = function (b) { return b.status === 'held' && b.live ? 0 : bkNeedsTta(b) ? 1 : 2; }, a = rk(x[0]), c = rk(y[0]);
+        if (a !== c) return a - c;
+        var d = a === 0 ? Date.parse(x[0].held_until) - Date.parse(y[0].held_until) : a === 1 ? bkTtaLeft(x[0]) - bkTtaLeft(y[0]) : 0;
+        return d || x[1] - y[1];
       }).map(function (x) { return x[0]; });
     var waiting = rows.filter(function (b) { return b.status === 'held' && b.live && !bkIssues(b).length; });
     if (L.can_decide && waiting.length) {
@@ -3363,7 +3454,7 @@
         }).catch(function (e) { show(e.message, 'err'); });
       }));
     }
-    if (!rows.length) lc.appendChild(el('p', 'empty-note', bks.mine ? 'ยังไม่มีใบจองของคุณ' : 'ยังไม่มีใบจอง'));
+    if (!rows.length) lc.appendChild(el('p', 'empty-note', bkView !== 'all' ? 'ไม่มีใบจองในกลุ่มนี้' : bks.mine ? 'ยังไม่มีใบจองของคุณ' : 'ยังไม่มีใบจอง'));
     else {
       var t = el('table', 'invside'), h = el('thead'), hr = el('tr'), tb = el('tbody');
       [L.can_decide ? 'เลือก' : '', 'เลขที่', 'แบรนด์', 'ผู้ขอ', 'ช่วง', 'จุด', 'บาท/เดือน', 'สถานะ'].forEach(function (x, i) { var th = el('th', i === 6 ? 'num' : '', x); th.scope = 'col'; hr.appendChild(th); });
@@ -3382,7 +3473,8 @@
         tr.appendChild(el('td', '', thDate(b.start_date) + ' - ' + thDate(b.end_date)));
         tr.appendChild(el('td', '', b.lines + ' จุด · ' + b.branches + ' สาขา'));
         tr.appendChild(el('td', 'num', baht(b.monthly)));
-        var s = BK_ST[b.status] || [b.status, ''], c8 = el('td'); c8.appendChild(el('span', 'chip ' + s[1], s[0]));
+        var s = BK_ST[b.status] || [b.status, ''], c8 = el('td'); c8.appendChild(stepTrack(BK_STEPS, bkStage(b))); c8.appendChild(el('br'));
+        c8.appendChild(el('span', 'chip ' + s[1], b.status === 'held' && !b.live ? 'หมดเวลากัน' : s[0]));
         if (b.status === 'held' && b.live) c8.appendChild(el('small', '', ' ถึง ' + thTime(b.held_until) + (b.extended ? ' (ต่อแล้ว)' : '')));
         if (b.status === 'held' && b.live && bkIssues(b).length) c8.appendChild(el('small', 'chip err', 'ไม่ผ่านกฎ ' + bkIssues(b).length + ' ข้อ เปิดดูเพื่อตรวจ'));
         if (b.status === 'booked') {
@@ -3955,7 +4047,7 @@
   // ---------- settings ----------
   // ---------- contracts: one ledger of cashier-shelf and sign contracts (office only) ----------
   // Reading, searching and the money view live here; editing opens the same forms the other modules use and comes back.
-  var con = { rows: [], selAg: null, edit: {}, view: 'live', type: 'all', what: 'all', pay: 'all', team: 'all', needle: '', sel: null, limit: 30, canPay: false, canApprove: false, ags: [] };
+  var con = { rows: [], selAg: null, edit: {}, view: 'all', mine: false, soon: false, type: 'all', what: 'all', pay: 'all', team: 'all', needle: '', sel: null, limit: 30, canPay: false, canApprove: false, ags: [] };
   var formAgreement = null; // agreement id a new cashier/sign line joins; the form takes it when it opens
   // One TTA, one agreement: when the brand already has an agreement overlapping these dates, ask whether the new line
   // belongs there. Resolves with that agreement's id, null (open a new agreement) or false (back to the form).
@@ -4064,13 +4156,56 @@
   }
   // Waiting for approval: the line or its agreement is pending, or the agreement changed since it was approved.
   function isWait(r) { return r.c.status === 'pending' || !!(r.ag && (r.ag.status === 'pending' || r.ag.needs_review)); }
+  // The four TTA steps: approve, in use, collect money, closed. Money is tracked only for TTAs in the money queue
+  // (approved from MONEY_QUEUE_FROM) and only for people who see money (pay_status is not sent to others).
+  var TTA_STEPS = ['อนุมัติ', 'ใช้งาน', 'เก็บเงิน', 'ปิด'], MONEY_FROM = '2026-11-15T17:00:00Z';
+  function daysSince(ts) { return ts ? Math.floor((Date.now() - Date.parse(ts)) / 86400000) : null; }
+  function flowWho(a) {
+    if (!a.flow || !a.flow.steps) return 'ผู้อนุมัติ TTA';
+    var st = a.flow.steps[Number(a.flow_step) || 0] || { users: [] }, ok = a.flow_ok || [];
+    var left = st.users.filter(function (u) { return ok.indexOf(u) < 0; });
+    return (st.mode === 'any' && left.length > 1 ? 'คนใดคนหนึ่ง: ' : '') + left.map(nameOf).join(', ');
+  }
+  function ttaMoney(r) {
+    var a = r.ag || {};
+    if (!(a.pay_status === 'pending' || a.pay_status === 'partial') || !a.approved_at || a.approved_at < MONEY_FROM) return null;
+    var dues = a.dues || [], items = (a.items || []).filter(function (x) { return Number(x.amount) > 0; }), mq = con.mq || {}, d = daysSince(a.approved_at);
+    if (!dues.length && (r.rent || a.line_value)) return { note: 'ค่าเช่ายังไม่ได้แบ่งงวด', next: 'ผู้อนุมัติ TTA หรือการเงิน', days: d, tone: d >= 20 ? 'warn' : '', mine: con.canPay };
+    var di = -1; dues.some(function (x, i) { if (!x.dp_no) { di = i; return true; } return false; });
+    var item = items.filter(function (x) { return !x.dp_no; })[0];
+    if (di >= 0 || item) return { note: di >= 0 ? 'งวด ' + (di + 1) + '/' + dues.length + ' รอเลข DP' : 'กิจกรรม ' + item.item + ' รอเลข DP', next: 'ผู้ตั้ง DP', days: d, tone: d >= 30 ? 'err' : d >= 20 ? 'warn' : '', mine: !!mq.can_dp };
+    var soon = addDays(today(), 7), inv = dues.filter(function (x) { return !x.invoice_no && x.due_on <= soon; }).length + items.filter(function (x) { return !x.invoice_no; }).length;
+    if (inv) return { note: 'รอออกใบแจ้งหนี้ ' + inv + ' รายการ', next: 'ผู้ออกใบแจ้งหนี้', mine: !!mq.can_invoice };
+    if (!dues.length && !items.length) return null;
+    return { note: a.pay_status === 'partial' ? 'รับเงินบางส่วนแล้ว' : 'รอรับเงิน', next: 'การเงิน (บันทึกรับเงิน)', calm: !dues.some(function (x) { return x.due_on < today(); }) };
+  }
+  function ttaStage(r) {
+    var a = r.ag || {}, st = cashState(r.c), skip = a.pay_status === 'none' ? [3] : [];
+    if (st === 'cancelled') return { k: a.approved_at ? 2 : 1, stop: true, view: 'done', note: 'ยกเลิกแล้ว', calm: true, skip: skip };
+    if (isWait(r)) {
+      var review = a.status === 'active' && !!a.needs_review, n = a.flow && a.flow.steps ? a.flow.steps.length : 0;
+      return { k: 1, view: 'wait', skip: skip, review: review, mine: !!a.can_approve,
+        note: (review ? 'แก้ไขหลังอนุมัติ · รออนุมัติใหม่' : 'รออนุมัติ') + (n ? ' ลำดับ ' + ((Number(a.flow_step) || 0) + 1) + ' จาก ' + n : ''),
+        days: review ? null : daysSince(a.created_at), next: a.wait ? 'รอข้อมูล: ' + a.wait.note : flowWho(a), sub: review ? 'สาขาเดิมยังวางอยู่ระหว่างรอ' : '' };
+    }
+    var m = ttaMoney(r);
+    if (st === 'ended') return { k: 4, view: 'done', skip: skip, owe: !!m, calm: !m, note: m ? 'หมดอายุแล้ว · ' + m.note : 'หมดอายุ ' + thDate(r.c.end_date), next: m ? m.next : '', mine: !!(m && m.mine) };
+    if (m) return { k: 3, view: 'money', skip: skip, note: m.note, next: m.next, days: m.days, tone: m.tone, mine: !!m.mine, quiet: m.calm };
+    return { k: 2, view: 'use', skip: skip, calm: true, note: st === 'next' ? 'เริ่ม ' + thDate(r.c.start_date) : 'สาขาวางได้' };
+  }
+  // most urgent first: your turn, approval redo, late, ending soon, then by step; ties by end date
+  function ttaRank(r) {
+    var s = r._s, near = cashState(r.c) === 'live' && !(r.ag && r.ag.open_ended) && daysTo(r.c.end_date) <= 30;
+    return (s.mine ? 1000 : 0) + (s.review ? 500 : 0) + (s.tone === 'err' ? 400 : s.tone === 'warn' ? 300 : 0) + (near ? 200 : 0) + ({ wait: 40, money: 30, use: 20, done: 0 })[s.view];
+  }
   // what a space contract rents: 'sign' any sign but the storefront ones, 'shelf' any shelves, 'front' storefront signs, 'none' no places yet
   function rentsWhat(c, what) {
     if (what === 'none') return !c.slots.length;
     return c.slots.some(function (x) { return what === 'front' ? x.kind === 'front' : what === 'sign' ? x.sign && x.kind !== 'front' : x.whole || !!x.shelf_from; });
   }
   function conAg(r) { return r.ag || (r.kind === 'deal' ? con.ags.filter(function (a) { return a.id === r.c.id; })[0] : null) || {}; }
-  function conRows() {
+  // anyStage: every step (for counting the stage cards with the other filters on)
+  function conRows(anyStage) {
     var q = con.needle.trim().toLowerCase();
     return con.rows.filter(function (r) {
       var st = cashState(r.c);
@@ -4078,31 +4213,37 @@
       if (con.type === 'sign' && con.what !== 'all' && !rentsWhat(r.c, con.what)) return false;
       if (con.pay !== 'all' && (r.pay || 'pending') !== con.pay) return false;
       if (con.team !== 'all' && (conAg(r).purchase || 'none') !== con.team) return false;
-      if (con.view === 'wait') { if (!isWait(r) || st === 'cancelled') return false; }
-      else if (r.c.status === 'pending' || (con.view === 'soon' ? !(st === 'live' && daysTo(r.c.end_date) <= 30) : st !== con.view)) return false;
+      if (!anyStage && con.view !== 'all' && r._s.view !== con.view) return false;
+      if (con.mine && !r._s.mine) return false;
+      if (con.soon && !(st === 'live' && !(r.ag && r.ag.open_ended) && daysTo(r.c.end_date) <= 30)) return false;
       return !q || (r.c.brand + ' ' + (r.c.vendor || '') + ' ' + (r.c.agreement_no || '') + ' ' + (r.c.sys_no || '') + ' ' + (r.c.ad_no || '')).toLowerCase().indexOf(q) >= 0;
-    }).sort(function (a, b) { return String(a.c.end_date).localeCompare(String(b.c.end_date)); });
+    }).sort(function (a, b) { return ttaRank(b) - ttaRank(a) || String(a.c.end_date).localeCompare(String(b.c.end_date)); });
   }
   function renderContracts() {
     restoreScroll(); var v = $('view'); v.textContent = '';
     // came from another page (brand view): the way back sits at the top of the page too, not only on the panel
     if (con.backHome && con.backHome.fn) { var bh0 = con.backHome, bt0 = button('← ' + bh0.label, 'alt', function () { con.backHome = null; bh0.fn(); }); bt0.classList.add('backbtn'); v.appendChild(bt0); }
-    var live = con.rows.filter(function (r) { return cashState(r.c) === 'live' && r.c.status !== 'pending'; }), soon = live.filter(function (r) { return daysTo(r.c.end_date) <= 30; });
-    var waitN = con.ags.filter(function (a) { return a.status === 'pending' || (a.status === 'active' && a.needs_review); }).length;
+    con.rows.forEach(function (r) { r._s = ttaStage(r); });
+    // older links name a date group (live, next, ended, cancelled, soon): show the step of the opened line instead
+    if (['wait', 'use', 'money', 'done', 'all'].indexOf(con.view) < 0) { var sr = con.rows.filter(function (x) { return x.key === con.sel; })[0]; con.view = sr ? sr._s.view : 'all'; }
+    if (con.view === 'money' && !con.canPay) con.view = 'all';
+    var live = con.rows.filter(function (r) { return cashState(r.c) === 'live' && r.c.status !== 'pending'; });
     var income = live.reduce(function (n, r) { return n + (r.pay === 'none' ? 0 : r.rent || 0); }, 0), brands = {}; live.forEach(function (r) { brands[String(r.c.brand).toLowerCase()] = true; });
-    var go2 = function (x) { return function () { con.view = x; con.limit = 30; renderContracts(); }; };
-    var k = el('div', 'kpi');
-    k.appendChild(kpiCard('รออนุมัติ', waitN, 'TTA', waitN ? 'warn' : '', go2('wait')));
-    k.appendChild(kpiCard('รายการเช่าที่ใช้งานอยู่', live.length, 'ชั้นแคชเชียร์และป้าย', 'ok', go2('live')));
-    k.appendChild(kpiCard('ใกล้หมดใน 30 วัน', soon.length, soon[0] ? soon[0].c.brand : 'ไม่มี', soon.length ? 'warn' : '', go2('soon')));
-    k.appendChild(kpiCard('ค่าเช่าต่อเดือนรวม', baht(income), 'บาท (รายการเช่าที่ใช้งานอยู่ ไม่นับที่ไม่เก็บเงิน)', '', go2('live')));
-    k.appendChild(kpiCard('แบรนด์ที่มีรายการเช่า', Object.keys(brands).length, 'ที่ใช้งานอยู่ตอนนี้', '', go2('live')));
-    v.appendChild(k);
+    var base = conRows(true), defs = [['wait', 'อนุมัติ', 'รออนุมัติตาม workflow', 'ค้างนาน'], ['use', 'ใช้งาน', 'สาขาวางได้ หรือยังไม่เริ่ม', '']];
+    if (con.canPay) defs.push(['money', 'เก็บเงิน', 'DP ใบแจ้งหนี้ รับเงิน', 'ค้างนาน']);
+    defs.push(['done', 'ปิด', 'หมดอายุ หรือยกเลิก', 'ค้างเงิน']);
+    v.appendChild(stageCards(defs, con.view, function (k) {
+      var g = base.filter(function (r) { return r._s.view === k; });
+      return [g.length, g.filter(function (r) { return r._s.tone || r._s.owe || (k === 'wait' && r._s.days >= 7); }).length];
+    }, function (k) { con.view = k; con.limit = 30; renderContracts(); }));
+    v.appendChild(el('p', 'sub', 'ใช้งานอยู่ ' + live.length + ' รายการเช่า · ' + Object.keys(brands).length + ' แบรนด์ · ค่าเช่ารวม ' + baht(income) + ' บาท/เดือน (ไม่นับที่ไม่เก็บเงิน)'));
     if (con.mq) moneyQueue(v, con.mq);
     var bar = el('div', 'toolbar'), seg = el('div', 'seg'), tseg = el('div', 'seg');
-    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'กรองตามสถานะ'); tseg.setAttribute('role', 'group'); tseg.setAttribute('aria-label', 'กรองตามประเภท');
-    [['wait', 'รออนุมัติ'], ['live', 'ใช้งานอยู่'], ['soon', 'ใกล้หมด'], ['next', 'ยังไม่เริ่ม'], ['ended', 'หมดอายุ'], ['cancelled', 'ยกเลิก']].forEach(function (t) {
-      var x = el('button', '', t[1]); x.type = 'button'; x.setAttribute('aria-pressed', String(con.view === t[0])); x.onclick = go2(t[0]); if (t[0] === 'wait') x.appendChild(el('span', 'n', String(waitN))); seg.appendChild(x);
+    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'กรองด่วน'); tseg.setAttribute('role', 'group'); tseg.setAttribute('aria-label', 'กรองตามประเภท');
+    var nMine = base.filter(function (r) { return r._s.mine; }).length, nSoon = base.filter(function (r) { return cashState(r.c) === 'live' && !(r.ag && r.ag.open_ended) && daysTo(r.c.end_date) <= 30; }).length;
+    [['mine', 'ถึงคิวคุณ', nMine], ['soon', 'ใกล้หมดใน 30 วัน', nSoon]].forEach(function (t) {
+      var x = el('button', '', t[1]); x.type = 'button'; x.setAttribute('aria-pressed', String(!!con[t[0]])); x.appendChild(el('span', 'n', String(t[2])));
+      x.onclick = function () { con[t[0]] = !con[t[0]]; con.limit = 30; renderContracts(); }; seg.appendChild(x);
     });
     [['all', 'ทั้งหมด'], ['cashier', CON_KIND.cashier], ['sign', CON_KIND.sign], ['deal', 'TTA ที่มีแต่รายการอื่น']].forEach(function (t) {
       var x = el('button', '', t[1]); x.type = 'button'; x.setAttribute('aria-pressed', String(con.type === t[0])); x.onclick = function () { con.type = t[0]; con.limit = 30; renderContracts(); }; tseg.appendChild(x);
@@ -4127,7 +4268,7 @@
     v.appendChild(bar);
     var fr = el('div', 'filterrow');
     function fgroup(label, sg) { var g = el('div', 'fgroup'); g.appendChild(el('span', 'cap', label)); g.appendChild(sg); fr.appendChild(g); }
-    fgroup('สถานะรายการเช่า', seg); fgroup('ประเภทรายการเช่า', tseg); fgroup('ฝ่าย', mseg); if (con.type === 'sign') fgroup('สิ่งที่เช่า', wseg); if (con.canPay) fgroup('การรับเงินจากเวนเดอร์', pseg);
+    fgroup('กรองด่วน', seg); fgroup('ประเภทรายการเช่า', tseg); fgroup('ฝ่าย', mseg); if (con.type === 'sign') fgroup('สิ่งที่เช่า', wseg); if (con.canPay) fgroup('การรับเงินจากเวนเดอร์', pseg);
     v.appendChild(fr);
     var grid = el('div', 'floorgrid'), card = el('section', 'card floorplan'), list = el('div'), more = el('div', 'row'), side = el('aside', 'card floorpanel');
     card.appendChild(list); card.appendChild(more); grid.appendChild(card); grid.appendChild(side); v.appendChild(grid);
@@ -4144,11 +4285,16 @@
         if (r.rent != null) b.appendChild(el('span', 'sub', baht(r.rent) + ' บาท/เดือน'));
         if (con.canPay) { var pk = r.pay || 'pending'; b.appendChild(el('span', 'chip ' + (pk === 'paid' ? 'ok' : pk === 'partial' ? 'warn' : ''), PAY_TH[pk])); }
         if (r.kind === 'sign' && !r.c.slots.length) b.appendChild(el('span', 'chip warn', 'รอระบุตำแหน่ง'));
-        if (r.c.status === 'pending' || (r.ag && r.ag.status === 'pending')) b.appendChild(el('span', 'chip warn', 'รออนุมัติ'));
-        if (r.ag && r.ag.needs_review) b.appendChild(el('span', 'chip warn', 'ต้องอนุมัติใหม่'));
-        if (turn(r)) b.appendChild(el('span', 'chip ok', r.ag.approve_as ? 'ถึงคิวคุณ (แทน ' + nameOf(r.ag.approve_as) + ')' : 'ถึงคิวคุณ'));
-        var st = cashState(r.c), left = daysTo(r.c.end_date);
-        b.appendChild(el('span', 'chip ' + (st === 'live' ? (left <= 30 ? 'warn' : 'ok') : st === 'cancelled' ? 'err' : ''), st === 'next' ? 'เริ่ม ' + thDate(r.c.start_date) : thDate(r.c.end_date)));
+        var st = cashState(r.c), left = daysTo(r.c.end_date), open = !!(r.ag && r.ag.open_ended);
+        b.appendChild(el('span', 'chip ' + (st === 'live' && !open ? (left <= 30 ? 'warn' : 'ok') : st === 'cancelled' ? 'err' : ''), open && st !== 'cancelled' ? 'ไม่มีกำหนดสิ้นสุด' : st === 'next' ? 'เริ่ม ' + thDate(r.c.start_date) : thDate(r.c.end_date)));
+        var s = r._s, sb = el('span', 'stagebar');
+        sb.appendChild(stepTrack(TTA_STEPS, s));
+        sb.appendChild(el('span', 'chip ' + (s.stop ? 'err' : s.tone || (s.calm || s.quiet ? '' : 'warn')), s.note));
+        if (s.days != null) sb.appendChild(el('span', 'chip ' + (s.tone || (s.days >= 7 ? 'warn' : '')), (s.tone || s.days >= 7 ? 'ค้าง ' : 'รอมา ') + s.days + ' วัน'));
+        if (s.owe) sb.appendChild(el('span', 'chip warn', 'ค้างเงิน'));
+        if (s.next) sb.appendChild(el('span', 'sub', 'ต่อไป: ' + s.next));
+        if (s.mine) sb.appendChild(el('span', 'chip ok', turn(r) && r.ag.approve_as ? 'ถึงคิวคุณ (แทน ' + nameOf(r.ag.approve_as) + ')' : 'ถึงคิวคุณ'));
+        b.appendChild(sb);
         b.onclick = function () { con.sel = r.key; paint(); conPanel(side); };
         list.appendChild(b);
       });
@@ -4644,6 +4790,33 @@
     dlg.addEventListener('close', function () { dlg.remove(); });
     document.body.appendChild(dlg); dlg.showModal(); sel.focus();
   }
+  // Where the line stands, top to bottom; the buttons stay in their own sections (TTA, money queue)
+  function ttaProgress(p, r) {
+    var s = r._s || ttaStage(r), a = r.ag || {}, box = el('section', 'agcard');
+    box.appendChild(el('h3', '', 'ความคืบหน้า' + (a.flow && a.flow.name ? ' · workflow ' + a.flow.name : '')));
+    var ol = el('ol', 'vsteps');
+    TTA_STEPS.forEach(function (name, i) {
+      var k = i + 1, c = stepState(s, k, 4), li = el('li', 'vs ' + c), body = el('div');
+      li.appendChild(stepDot(c, k)); body.appendChild(el('b', '', name));
+      if (k === s.k && c !== 'done') {
+        var nb = el('div', 'now-box' + (c === 'stop' ? ' err' : ''));
+        nb.appendChild(el('b', '', s.note));
+        var meta = [s.days != null ? (s.tone || s.days >= 7 ? 'ค้าง ' : 'รอมา ') + s.days + ' วัน' : '', s.next ? 'ต่อไป: ' + s.next : '', s.sub].filter(Boolean).join(' · ');
+        if (meta) nb.appendChild(el('span', 'sub', meta));
+        if (s.mine) nb.appendChild(el('span', 'sub', k === 1 ? 'ถึงคิวคุณ: ปุ่มอนุมัติอยู่ในส่วน TTA ด้านล่าง' : 'ถึงคิวคุณ: บันทึกได้ใน "งานการเงินของ TTA" ด้านบนของหน้า'));
+        body.appendChild(nb);
+      } else {
+        var txt = c === 'skip' ? 'ไม่เก็บค่าเช่า'
+          : k === 1 ? (a.approved_by && a.approved_by !== 'migrated' ? 'อนุมัติโดย ' + a.approved_by + (a.approved_at ? ' · ' + thDate(bkk(a.approved_at).slice(0, 10)) : '') : c === 'done' ? 'อนุมัติแล้ว' : '')
+          : k === 2 ? (c === 'future' ? 'สาขาวางได้เมื่ออนุมัติครบ' : 'สาขาวางได้ตั้งแต่ ' + thDate(r.c.start_date))
+          : k === 3 ? (!con.canPay ? 'การเงินดูแล' : c === 'done' ? (a.pay_status ? PAY_TH[a.pay_status] || '' : '') : 'DP ใบแจ้งหนี้ และรับเงิน')
+          : (a.open_ended ? 'ไม่มีกำหนดสิ้นสุด' : 'หมดอายุ ' + thDate(r.c.end_date));
+        if (txt) body.appendChild(el('span', 'sub', txt));
+      }
+      li.appendChild(body); ol.appendChild(li);
+    });
+    box.appendChild(ol); p.appendChild(box);
+  }
   function conPanel(p) {
     p.textContent = '';
     var r = con.rows.filter(function (x) { return x.key === con.sel; })[0];
@@ -4658,6 +4831,7 @@
     else chips.appendChild(el('span', 'chip ' + (st === 'live' ? 'ok' : st === 'cancelled' ? 'err' : ''), { live: 'ใช้งานอยู่', next: 'ยังไม่เริ่ม', ended: 'หมดอายุแล้ว', cancelled: 'ยกเลิกแล้ว' }[st]));
     left.appendChild(chips); head.appendChild(left); head.appendChild(button('ปิด', 'alt', function () { con.sel = null; renderContracts(); })); p.appendChild(head);
     if (con.backHome && con.backHome.key === r.key) p.insertBefore(button('← ' + (con.backHome.label || 'กลับไทม์ไลน์ป้ายหน้าร้าน (Storefront)'), 'alt back', function () { var bh = con.backHome; con.backHome = null; if (bh.fn) bh.fn(); else { frontKeep = bh; go('home'); } }), head);
+    ttaProgress(p, r);
     var dl = el('dl', 'facts two');
     fact(dl, 'ช่วงเวลา', thDate(c.start_date) + ' ถึง ' + thDate(c.end_date) + (c._raw ? ' (ตามวันหมดอายุโฆษณา)' : ''));
     fact(dl, 'เวนเดอร์', c.vendor); fact(dl, 'ค่าเช่า', r.rent != null ? baht(r.rent) + ' บาท/เดือน' : ''); fact(dl, 'ขอบเขต', r.scope);
