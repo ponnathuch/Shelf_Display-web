@@ -49,6 +49,7 @@
   .card.tone-warn { --accent: var(--c-warn-line); }
   .card.tone-err { --accent: var(--c-err); }
   .card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+  .panelnav { flex-wrap: nowrap; align-items: center; gap: var(--space-2); margin: 0; }
   /* the brand side takes the free width, so the date column lines up beside the photo on every card */
   .card-head .head-main { flex: 1 1 0; min-width: 0; }
   .card h3 { margin: 0; font-size: var(--fs-xl); line-height: 1.3; }
@@ -4286,6 +4287,7 @@
       if (!rows.length) list.appendChild(el('p', 'empty-note', 'ไม่มีรายการเช่าในกลุ่มนี้'));
       var turn = function (r) { return !!(r.ag && r.ag.can_approve); }, nTurn = 0;
       if (con.view === 'wait') { var mineQ = rows.filter(turn); nTurn = mineQ.length; rows = mineQ.concat(rows.filter(function (r) { return !turn(r); })); }
+      con.order = rows.map(function (r) { return r.key; }); // the panel's previous/next buttons walk this order
       rows.slice(0, con.limit).forEach(function (r, ri) {
         if (con.view === 'wait' && nTurn && ri === 0) list.appendChild(el('h3', 'queue-h', 'ถึงคิวคุณอนุมัติ ' + nTurn + ' รายการ'));
         if (con.view === 'wait' && nTurn && ri === nTurn) list.appendChild(el('h3', 'queue-h', 'รอคนอื่นอนุมัติ'));
@@ -4309,6 +4311,14 @@
       });
       if (rows.length > con.limit) more.appendChild(button('แสดงเพิ่ม (' + (rows.length - con.limit) + ')', 'alt', function () { con.limit += 30; paint(); }));
     }
+    // Previous/next from the panel: open that line, keep it on screen in the list, start its panel at the top
+    con.pick = function (key) {
+      con.sel = key; var i = con.order.indexOf(key); if (i >= con.limit) con.limit = i + 1;
+      paint(); conPanel(side); side.scrollTop = 0;
+      // Panel beside the list: bring the line into view. Panel under the list (narrow screen): stay on the panel.
+      var cur = list.querySelector('[aria-current]');
+      if (side.offsetTop > card.offsetTop + card.offsetHeight / 2) side.scrollIntoView({ block: 'start' }); else if (cur) cur.scrollIntoView({ block: 'nearest' });
+    };
     sb.oninput = function () { con.needle = sb.value; con.limit = 30; paint(); }; paint(); conPanel(side);
   }
   // Open the sign form with no floor plan loaded: it fetches the places of the branches it needs.
@@ -4838,7 +4848,15 @@
     var st = cashState(c);
     if (c.status === 'pending') chips.appendChild(el('span', 'chip warn', 'รออนุมัติ'));
     else chips.appendChild(el('span', 'chip ' + (st === 'live' ? 'ok' : st === 'cancelled' ? 'err' : ''), { live: 'ใช้งานอยู่', next: 'ยังไม่เริ่ม', ended: 'หมดอายุแล้ว', cancelled: 'ยกเลิกแล้ว' }[st]));
-    left.appendChild(chips); head.appendChild(left); head.appendChild(button('ปิด', 'alt', function () { con.sel = null; renderContracts(); })); p.appendChild(head);
+    left.appendChild(chips); head.appendChild(left);
+    var nav = el('div', 'row panelnav'), ord = con.order || [], at = ord.indexOf(r.key);
+    if (at >= 0 && con.pick) {
+      var pv = button('‹ ก่อนหน้า', 'alt', function () { con.pick(ord[at - 1]); }), nx = button('ถัดไป ›', 'alt', function () { con.pick(ord[at + 1]); });
+      pv.disabled = at === 0; nx.disabled = at === ord.length - 1;
+      nav.appendChild(pv); nav.appendChild(el('span', 'sub', (at + 1) + ' / ' + ord.length)); nav.appendChild(nx);
+    }
+    nav.appendChild(button('ปิด', 'alt', function () { con.sel = null; renderContracts(); }));
+    head.appendChild(nav); p.appendChild(head);
     if (con.backHome && con.backHome.key === r.key) p.insertBefore(button('← ' + (con.backHome.label || 'กลับไทม์ไลน์ป้ายหน้าร้าน (Storefront)'), 'alt back', function () { var bh = con.backHome; con.backHome = null; if (bh.fn) bh.fn(); else { frontKeep = bh; go('home'); } }), head);
     ttaProgress(p, r);
     var dl = el('dl', 'facts two');
