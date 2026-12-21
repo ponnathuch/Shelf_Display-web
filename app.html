@@ -5733,7 +5733,7 @@
           if (d.can_edit && !placed) c5.appendChild(button('ปักหมุด', 'alt', function () { flo.pinning = s.id; flo.sel = null; renderFloor(holder); window.scrollTo(0, 0); }));
           else if (placed) c5.appendChild(button('ดูบนผัง', 'alt', function () { flo.sel = s.id; renderFloor(holder); window.scrollTo(0, 0); }));
         }
-        if (d.can_edit) c5.appendChild(button('แก้ไข', 'alt', function () { slotForm(holder, s); }));
+        if (d.can_edit || d.can_slot) c5.appendChild(button('แก้ไข', 'alt', function () { slotForm(holder, s); }));
         r.appendChild(c5);
         tbd.appendChild(r);
       });
@@ -5867,7 +5867,7 @@
         .then(function () { show('บันทึกตำแหน่งแล้ว', 'ok'); loadFloor(holder); }).catch(function (e) { show(e.message, 'err'); });
     }));
     row.appendChild(button('ยกเลิก', 'alt', function () { renderFloor(holder); }));
-    if (s) {
+    if (s && flo.data.can_edit) {
       row.appendChild(el('span', 'grow'));
       row.appendChild(button('ลบตำแหน่งนี้', 'danger', function () {
         if (!confirm('ลบตำแหน่ง ' + s.code + ' ?')) return;
@@ -6042,7 +6042,7 @@
       return;
     }
     if (setTab === 'events') { editorsFold(v, 'สิทธิ์แก้ไขกิจกรรมในร้าน', 'ใครลงนัด แก้ ยกเลิก และส่งอีเมลสรุปได้', 'ev_editors', 'ev_editors_save', 'ผู้ดูแลและผู้อนุมัติ TTA แก้ได้เสมอ คนอื่นที่เลือกไว้ที่นี่ลงนัด เลื่อน ยกเลิกนัด แก้รายชื่อบริษัท แก้ข้อมูลสาขา และกดส่งอีเมลสรุปถึงสาขาได้ คนที่ไม่ได้เลือกดูตารางได้อย่างเดียว สาขายังแก้ข้อมูลของสาขาตัวเองได้เหมือนเดิม'); return; }
-    if (setTab === 'floor') { editorsFold(v, 'สิทธิ์จัดการผังและรายการเช่าพื้นที่', 'ใครอัปโหลดผัง แก้ตำแหน่ง และจัดการรายการเช่าพื้นที่ได้', 'floor_editors', 'floor_editors_save', 'ผู้ดูแลและผู้อนุมัติ TTA จัดการผังได้เสมอ คนอื่นที่เลือกไว้ที่นี่อัปโหลดผัง นำเข้าไฟล์ Lock section แก้ตำแหน่ง และเพิ่ม/แก้/ยกเลิกรายการเช่าพื้นที่ได้ คนที่ไม่ได้เลือกดูได้อย่างเดียว'); floorBulk(v); spaceSettings(v); branchProfiles(v); priceTable(v); return; }
+    if (setTab === 'floor') { editorsFold(v, 'สิทธิ์จัดการผังและรายการเช่าพื้นที่', 'ใครอัปโหลดผัง เพิ่มหรือลบตำแหน่ง และจัดการรายการเช่าพื้นที่ได้', 'floor_editors', 'floor_editors_save', 'ผู้ดูแลและผู้อนุมัติ TTA ทำได้เสมอ คนที่เลือกไว้ที่นี่อัปโหลดผัง นำเข้าไฟล์ Lock section เพิ่ม แก้ และลบตำแหน่ง ปักหมุด และเพิ่ม/แก้/ยกเลิกรายการเช่าพื้นที่ได้ แต่ตรวจใบจองไม่ได้ (ใช้รายชื่อผู้ตรวจใบจองด้านล่าง)'); editorsFold(v, 'สิทธิ์แก้รายละเอียดตำแหน่ง', 'ใครแก้ข้อมูล ป้าย และชั้นวางของตำแหน่งที่มีอยู่แล้วได้', 'slot_editors', 'slot_editors_save', 'คนที่อยู่ในรายชื่อจัดการผังด้านบนแก้ได้อยู่แล้ว คนที่เลือกไว้ที่นี่แก้ชื่อ หมวดสินค้า ป้าย และชั้นวางได้ แต่เพิ่ม ลบ หรือปักหมุดตำแหน่งไม่ได้'); editorsFold(v, 'ผู้ตรวจใบจอง (Merchandise)', 'ใครอนุญาตหรือส่งกลับใบจองที่ไม่ผ่านกฎ Rate card และยกเลิกใบจองของคนอื่นได้', 'bk_reviewers', 'bk_reviewers_save', 'ผู้ดูแลและผู้อนุมัติ TTA ตรวจได้เสมอ คนที่เลือกไว้ที่นี่ได้รับแจ้งเตือนเมื่อใบจองครบ 30 วันยังไม่มี TTA และเห็นคิวใบจองรอยืนยันใน Job Tracker ถ้าต้องการให้แก้ผังได้ด้วย ให้เพิ่มชื่อในรายชื่อจัดการผังด้วย'); floorBulk(v); spaceSettings(v); branchProfiles(v); priceTable(v); return; }
     var fd = fold('ประเภทตำแหน่งสื่อ', 'เพดานต่อสาขา เพิ่มประเภทใหม่ได้', true), card = fd.body; v.appendChild(fd.node); card.classList.add('tset');
     card.appendChild(el('p', 'hint', 'เพดาน = จำนวนสื่อสูงสุดต่อสาขาในช่วงวันที่ชนกัน เว้นว่าง = ไม่จำกัด ประเภทที่ปิดการใช้งานจะไม่ให้เลือกตอนลงทะเบียน แต่แคมเปญเดิมยังอยู่'));
     var body = el('div'); card.appendChild(body);
