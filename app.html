@@ -481,6 +481,7 @@
   /* price table: every row on the same 9 columns, so the boxes line up (user 2026-12-21) */
   .prow { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.3fr) auto auto; gap: var(--space-3); align-items: end; padding: var(--space-3) 0; border-bottom: 1px solid var(--c-line); }
   .prow > b, .prow > .pname { align-self: center; }
+  .prow > .pname > label.pf { margin-top: var(--space-2); }
   .prow label.pf { display: block; min-width: 0; font-size: var(--fs-xs); color: var(--c-ink-2); }
   .prow label.pf > span { display: block; margin-bottom: var(--space-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .prow label.pf > .input { width: 100%; }
@@ -688,6 +689,9 @@
   var ROLE_TH = { ADMIN: 'ผู้ดูแลระบบ', APPROVER: 'ผู้อนุมัติสื่อ', REGISTRANT: 'ผู้ลงทะเบียน', STAFF: 'สาขา', WAREHOUSE: 'คลัง', EXEC: 'ผู้บริหาร' };
   var ERR = {
     has_dp: 'ลบงวดหรือกิจกรรมนี้ไม่ได้ เพราะตั้ง DP หรือออกใบแจ้งหนี้แล้ว',
+    stale: 'ยังไม่ได้บันทึก เพราะมีคนแก้การรับเงินหรืองวดของ TTA นี้หลังจากที่คุณเปิดหน้านี้ โหลดหน้าใหม่แล้วใส่อีกครั้ง',
+    in_review: 'TTA นี้ถูกแก้หลังอนุมัติและกำลังรออนุมัติใหม่ ใส่เลข DP หรือใบแจ้งหนี้ได้หลังอนุมัติแล้ว',
+    type_taken: 'ประเภทชั้นวางนี้มีราคาของปีและเกรดเดียวกันแล้ว', no_access: 'บัญชีของคุณไม่มีสิทธิ์ใช้ระบบนี้แล้ว ติดต่อผู้ดูแลระบบ',
     taken: 'มีคนบันทึกเลขนี้ไปก่อนแล้ว โหลดหน้าใหม่เพื่อดูเลขล่าสุด', dp_locked: 'งวดหรือกิจกรรมที่ตั้ง DP หรือออกใบแจ้งหนี้แล้ว แก้วันที่ ยอด หรือชื่อไม่ได้ (NAV ใช้ตัวเลขนี้แล้ว)',
     has_dp_cancel: 'TTA นี้มีรายการที่ตั้ง DP หรือออกใบแจ้งหนี้ใน NAV แล้ว',
     no_flow: 'เลือก Workflow อนุมัติก่อน', not_your_step: 'ยังไม่ถึงลำดับของคุณ', already: 'คุณอนุมัติลำดับนี้แล้ว',
@@ -2170,8 +2174,14 @@
           });
         }
         function rateRow(x) {
-          var r = el('div', 'prow'), name = el('b', '', x.item + (x.grade ? ' · เกรด ' + x.grade : '')), tag = x.item + (x.grade ? ' เกรด ' + x.grade : '');
-          r.appendChild(name);
+          var r = el('div', 'prow'), name = el('div', 'pname'), ft = null, tag = x.item + (x.grade ? ' เกรด ' + x.grade : '');
+          name.appendChild(el('b', '', x.item + (x.grade ? ' · เกรด ' + x.grade : ''))); r.appendChild(name);
+          if (x.kind === 'shelf') {
+            // the link that prices a Section of this type on the floor plan by itself
+            ft = el('select', 'input'); ft.setAttribute('aria-label', 'ใช้กับประเภท ' + tag);
+            [{ id: '', name: 'ไม่ผูก (กรอกยอดเอง)' }].concat(d.types || []).forEach(function (y) { var o = el('option', '', y.name); o.value = y.id; ft.appendChild(o); });
+            ft.value = x.fixture_type_id == null ? '' : String(x.fixture_type_id); cell(name, 'ใช้กับประเภท', ft);
+          }
           var tn, tp, np, sp, mm, un;
           if (x.kind === 'shelf') {
             if (x.shelf_prices) {
@@ -2183,13 +2193,15 @@
           if (x.kind === 'shelf') { mm = box(r, 'ขั้นต่ำ (เดือน)', x.min_months, tag); mm.min = 1; mm.step = 1; r.appendChild(el('span', 'punit', x.unit)); }
           else { un = el('input', 'input'); un.type = 'text'; un.maxLength = 40; un.value = x.unit; un.setAttribute('aria-label', 'หน่วยของ ' + tag); cell(r, 'หน่วย', un, 'span5'); }
           var l = el('label', 'check'), on = el('input'); on.type = 'checkbox'; on.checked = x.on_sale !== false; l.appendChild(on); l.appendChild(document.createTextNode('เปิดขาย')); r.appendChild(l);
-          if (!d.can_edit) { [tn, tp, np, sp, wp, mm, un, on].forEach(function (i) { if (i) i.disabled = true; }); return r; }
+          if (!d.can_edit) { [ft, tn, tp, np, sp, wp, mm, un, on].forEach(function (i) { if (i) i.disabled = true; }); return r; }
           r.appendChild(saveButton('บันทึก', 'alt', function () {
             var prices = sp ? sp.value.split(/[ ,]+/).filter(Boolean).map(Number) : null;
             if (prices && (!prices.length || prices.some(function (n) { return !(n >= 0); }))) return Promise.reject(new Error('ราคาของแต่ละชั้นต้องเป็นตัวเลขคั่นด้วยจุลภาค'));
             var b = { id: x.id, top_n: tn ? num(tn) : x.top_n, top_price: tp ? num(tp) : null, next_price: np ? num(np) : null, shelf_prices: prices, whole_price: num(wp),
               unit: un ? un.value.trim() : x.unit, min_months: mm ? num(mm) : x.min_months, max_brands: x.max_brands, excluded_sizes: x.excluded_sizes || [], on_sale: on.checked, note: x.note };
-            return api('rate_save', b).then(function () { Object.keys(b).forEach(function (k) { x[k] = b[k]; }); show('บันทึกราคา ' + tag + ' แล้ว', 'ok'); });
+            if (ft) b.fixture_type_id = ft.value === '' ? null : Number(ft.value);
+            return api('rate_save', b).then(function () { Object.keys(b).forEach(function (k) { x[k] = b[k]; }); show('บันทึกราคา ' + tag + ' แล้ว', 'ok'); })
+              .catch(function (e) { throw e.code === 'type_taken' ? new Error(e.message + ': ' + e.data.item) : e; });
           }));
           return r;
         }
@@ -2302,6 +2314,8 @@
 
   // a note to show once the next list has loaded (a save result that the reload would otherwise wipe)
   var afterNote = null;
+  // after a cancel: the stop message to the warehouse group may have failed, and then someone has to call them
+  function stopNote(r, ok) { return r.notified === false ? [ok + ' แต่ส่ง LINE "ห้ามกระจาย" ให้คลังไม่สำเร็จ โทรแจ้งคลังเอง', 'err'] : [ok, 'ok']; }
   function noteAfterLoad() { show(afterNote ? afterNote[0] : '', afterNote ? afterNote[1] : ''); afterNote = null; }
   function cashier() {
     $('bar').hidden = true; show(''); $('view').textContent = ''; loading(); cashAll = null; formBack = null;
@@ -2370,15 +2384,15 @@
         });
         pl.onchange = function () {
           api('cashier_set_package', { id: c.id, package_id: Number(pl.value) })
-            .then(function () { c.package_id = Number(pl.value); show('เปลี่ยนแพ็กเกจของ ' + c.brand + ' แล้ว', 'ok'); renderCashier(); })
+            .then(function () { c.package_id = Number(pl.value); show('เปลี่ยนแพ็กเกจของ ' + c.brand + ' แล้ว' + (c.status === 'active' ? ' TTA กลับไปรออนุมัติใหม่' : ''), 'ok'); renderCashier(); })
             .catch(function (e) { show(e.message, 'err'); pl.value = c.package_id; });
         };
         row.appendChild(pl);
         row.appendChild(button('แก้ข้อมูล/สาขา/แพ็กเกจ', '', function () { cashierForm(c); }));
         row.appendChild(button('แจ้งคลังอีกครั้ง', 'alt', function () { notifyCashier(c); }));
         row.appendChild(button('ยกเลิกเฉพาะรายการนี้', 'danger', function () {
-          if (!confirm('ยกเลิกเฉพาะรายการเช่า ' + c.brand + ' นี้ ?\n\nTTA และรายการเช่าอื่นใน TTA ยังอยู่')) return;
-          api('cashier_cancel', { id: c.id }).then(cashier).catch(function (e) { show(e.message, 'err'); });
+          if (!confirm('ยกเลิกเฉพาะรายการเช่า ' + c.brand + ' นี้ ?\n\nTTA และรายการเช่าอื่นใน TTA ยังอยู่ ถ้า TTA อนุมัติแล้ว จะกลับไปรออนุมัติใหม่')) return;
+          api('cashier_cancel', { id: c.id }).then(function (r) { afterNote = stopNote(r, 'ยกเลิกรายการเช่าแล้ว'); cashier(); }).catch(function (e) { show(e.message, 'err'); });
         }));
         d.appendChild(row);
       }
@@ -4429,17 +4443,37 @@
       if (after) after(msg); else { afterNote = [msg, 'ok']; contracts(); }
     }).catch(function (e) { show(e.message, 'err'); });
   }
+  // money:start (web/money.test.mjs runs this block as it is: no page, no other function in here)
+  var Money = {
+    // copies of an agreement's payments and instalments for the form; an empty amount is ''
+    form: function (a) {
+      return {
+        pays: (a.payments || []).map(function (x) { return { dp_no: x.dp_no || '', received_on: x.received_on || '', amount: x.amount == null ? '' : x.amount, memo_no: x.memo_no || '', note: x.note || '' }; }),
+        dues: (a.dues || []).map(function (x) { return { id: x.id, due_on: x.due_on || '', amount: x.amount == null ? '' : x.amount, note: x.note || '', dp_no: x.dp_no || '', invoice_no: x.invoice_no || '' }; })
+      };
+    },
+    // what a save sends; money_rev is the version this page was opened with, so an old page cannot overwrite a newer record
+    body: function (a, status, pays, dues) {
+      var num = function (v) { return v === '' ? null : Number(v); };
+      return { id: a.id, money_rev: a.money_rev, pay_status: status,
+        payments: pays.map(function (x) { return { dp_no: x.dp_no, received_on: x.received_on, amount: num(x.amount), memo_no: x.memo_no, note: x.note }; }),
+        dues: dues.map(function (x) { var o = { due_on: x.due_on, amount: num(x.amount), note: x.note }; if (x.id) o.id = x.id; return o; }) };
+    },
+    // total of rows with an amount, exact to the satang
+    sum: function (rows) { return rows.reduce(function (n, x) { return n + Math.round((Number(x.amount) || 0) * 100); }, 0) / 100; },
+    late: function (dues, day, status) { return status === 'paid' ? 0 : (dues || []).filter(function (x) { return x.due_on && x.due_on < day; }).length; }
+  };
+  // money:end
   // Vendor money of one agreement (payments received and dues expected): approvers and finance only; the server sends it to no one else
   function agPayPanel(p, a) {
-    var box = el('section', 'agcard paycard k-money'), list = (a.payments || []).map(function (x) { return { dp_no: x.dp_no || '', received_on: x.received_on || '', amount: x.amount == null ? '' : x.amount, memo_no: x.memo_no || '', note: x.note || '' }; });
-    var dues = (a.dues || []).map(function (x) { return { id: x.id, due_on: x.due_on || '', amount: x.amount == null ? '' : x.amount, note: x.note || '', dp_no: x.dp_no || '', invoice_no: x.invoice_no || '' }; });
+    var box = el('section', 'agcard paycard k-money'), form = Money.form(a), list = form.pays, dues = form.dues;
     var stSel = el('select', 'input'); Object.keys(PAY_TH).forEach(function (k) { var o = el('option', '', PAY_TH[k]); o.value = k; if (k === (a.pay_status || 'pending')) o.selected = true; stSel.appendChild(o); });
     var ps = a.pay_status || 'pending', th = el('div', 'card-head'), tl = el('div');
     tl.appendChild(el('div', 'eyebrow', 'การเงินของ TTA · ผู้อนุมัติ TTA และการเงิน'));
     tl.appendChild(el('h3', '', 'การรับเงินและงวด'));
     th.appendChild(tl); th.appendChild(el('span', 'chip ' + (ps === 'paid' ? 'ok' : ps === 'none' ? '' : 'warn'), PAY_TH[ps]));
     box.appendChild(th);
-    var late = (a.dues || []).filter(function (x) { return x.due_on && x.due_on < today() && ps !== 'paid'; }).length;
+    var late = Money.late(a.dues, today(), ps);
     var sdl = el('dl', 'facts');
     fact(sdl, 'รับแล้ว', baht(a.received || 0) + ' บาท' + (a.paid_pct != null ? ' (' + a.paid_pct + '%)' : ''));
     fact(sdl, 'มูลค่ารวม', a.total != null ? baht(a.total) + ' บาท' : 'ยังไม่ใส่');
@@ -4495,9 +4529,7 @@
     var row = el('div', 'row paysave');
     row.appendChild(button('บันทึกการรับเงินและงวด', '', function () {
       if (dues.some(function (x) { return !x.due_on; })) { show('ใส่วันครบกำหนดของทุกงวดก่อน', 'err'); return; }
-      var pays = list.map(function (x) { return { dp_no: x.dp_no, received_on: x.received_on, amount: x.amount === '' ? null : Number(x.amount), memo_no: x.memo_no, note: x.note }; });
-      var dueBody = dues.map(function (x) { var o = { due_on: x.due_on, amount: x.amount === '' ? null : Number(x.amount), note: x.note }; if (x.id) o.id = x.id; return o; });
-      api('agreement_pay_save', { id: a.id, pay_status: stSel.value, payments: pays, dues: dueBody }).then(function () { afterNote = ['บันทึกการรับเงินแล้ว', 'ok']; contracts(); }).catch(function (e) { show(e.message, 'err'); });
+      api('agreement_pay_save', Money.body(a, stSel.value, list, dues)).then(function () { afterNote = ['บันทึกการรับเงินแล้ว', 'ok']; contracts(); }).catch(function (e) { show(e.message, 'err'); });
     }));
     box.appendChild(row);
     p.appendChild(box);
@@ -4581,7 +4613,7 @@
     }
     api('rates').then(function (r) { rateList = r.rates.filter(function (x) { return x.kind === 'other' && x.on_sale !== false; }); fillDl(); }).catch(function () { /* typing the name still works */ });
     from.addEventListener('change', fillDl);
-    function itemsTotal() { return items.reduce(function (n, x) { return n + (x.amount === '' ? 0 : Number(x.amount) || 0); }, 0); }
+    function itemsTotal() { return Money.sum(items); }
     function sumNote() {
       var lv = Number(a.line_value) || 0, all = lv + itemsTotal();
       sum.textContent = 'มูลค่าจากรายการเช่าใน TTA ' + baht(lv) + ' + รายการอื่น ' + baht(itemsTotal()) + ' = ' + baht(all) + ' บาท'
@@ -4648,6 +4680,7 @@
     if (e.action === 'unapprove') return 'ถอนอนุมัติ: ' + (d.reason || '');
     if (e.action === 'wait') return 'รอข้อมูล: ' + (d.note || '');
     if (e.action === 'edit') return 'แก้ไข: ' + (d.what || '');
+    if (e.action === 'pay' && d.what) return 'การรับเงินและงวด: ' + d.what;
     return AG_ACT[e.action] || e.action;
   }
   // Agreement block of the contract panel: facts, its lines, the approval buttons and the history
@@ -4743,7 +4776,7 @@
     var row = el('div', 'row'), menu = moreMenu('จัดการ TTA'), flowHint = null;
     // more = true: into the menu (rare or risky); the row keeps what is done most
     function act(label, cls, fn, more) { var b = button(label, cls, function () { b.disabled = true; fn(function (e) { b.disabled = false; if (e.message) show(e.message, 'err'); }); }); if (more) menu.add(b); else row.appendChild(b); }
-    function run(action, body, ok) { return function (bad) { api(action, body).then(function () { afterNote = [ok, 'ok']; contracts(); }).catch(bad); }; }
+    function run(action, body, ok) { return function (bad) { api(action, body).then(function (x) { afterNote = stopNote(x, ok); contracts(); }).catch(bad); }; }
     // a cancelled contract only shows its agreement: the agreement is handled from one of its live contracts
     if (live && r.c.status === 'cancelled') box.appendChild(el('p', 'hint gapnote', 'รายการนี้ยกเลิกแล้ว จัดการ TTA ได้จากรายการเช่าที่ยังใช้งานอยู่ใน TTA (กดชื่อรายการเช่าด้านบน)'));
     if (live && r.c.status !== 'cancelled') {
@@ -4781,7 +4814,7 @@
         var typed = prompt('ยกเลิกทั้ง TTA ' + key + '\n' + '\n' + 'รายการเช่าใน TTA นี้จะถูกยกเลิกด้วย ' + live.length + ' รายการเช่า' + (live.length ? ': ' + live.map(function (x) { return CON_KIND[x.kind] + ' ' + (x.sys_no || x.brand); }).join(', ') : '') + '\n' + 'รายการอื่นและงวดเงินจะไม่นับอีก' + '\n' + '\n' + 'พิมพ์ ' + (a.tta_no ? 'เลข TTA' : 'ชื่อแบรนด์') + ' "' + key + '" เพื่อยืนยัน');
         if (typed === null) { bad({ message: '' }); return; }
         if (typed.trim().toLowerCase() !== key.toLowerCase()) { alert('พิมพ์ไม่ตรงกับ "' + key + '" จึงยังไม่ยกเลิก'); bad({ message: '' }); return; }
-        api('agreement_cancel', { id: a.id }).then(function () { afterNote = ['ยกเลิก TTA แล้ว', 'ok']; contracts(); }).catch(function (e) {
+        api('agreement_cancel', { id: a.id }).then(function (x) { afterNote = stopNote(x, 'ยกเลิก TTA แล้ว'); contracts(); }).catch(function (e) {
           if (e.code !== 'has_dp_cancel') { bad(e); return; }
           if (!confirm('TTA นี้มี ' + e.data.count + ' รายการที่ตั้ง DP หรือออกใบแจ้งหนี้ใน NAV แล้ว' + String.fromCharCode(10) + 'ยกเลิกแล้วต้องไปยกเลิก DP และใบแจ้งหนี้ใน NAV เอง' + String.fromCharCode(10) + String.fromCharCode(10) + 'ยกเลิก TTA ต่อหรือไม่?')) { bad({ message: '' }); return; }
           run('agreement_cancel', { id: a.id, confirm_dp: true }, 'ยกเลิก TTA แล้ว · อย่าลืมยกเลิก DP และใบแจ้งหนี้ใน NAV')(bad);
@@ -4927,8 +4960,8 @@
       var lm = moreMenu('อื่นๆ');
       if (con.canApprove) lm.add(button('ย้ายไป TTA อื่น', 'alt', function () { moveLine(r); }));
       lm.add(button('ยกเลิกเฉพาะรายการนี้', 'danger', function () {
-        if (!confirm('ยกเลิกเฉพาะรายการเช่า ' + c.brand + ' นี้ ?\n\nTTA และรายการเช่าอื่นใน TTA ยังอยู่')) return;
-        api(r.kind === 'cashier' ? 'cashier_cancel' : 'sign_cancel', { id: c.id }).then(contracts).catch(function (e) { show(e.message, 'err'); });
+        if (!confirm('ยกเลิกเฉพาะรายการเช่า ' + c.brand + ' นี้ ?\n\nTTA และรายการเช่าอื่นใน TTA ยังอยู่ ถ้า TTA อนุมัติแล้ว จะกลับไปรออนุมัติใหม่')) return;
+        api(r.kind === 'cashier' ? 'cashier_cancel' : 'sign_cancel', { id: c.id }).then(function (x) { afterNote = stopNote(x, 'ยกเลิกรายการเช่าแล้ว'); contracts(); }).catch(function (e) { show(e.message, 'err'); });
       }));
       row.appendChild(lm);
       // the contract's own buttons sit right under its name, above the agreement, so they are found without scrolling
