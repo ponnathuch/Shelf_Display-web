@@ -487,6 +487,7 @@
   .prow label.pf > .input { width: 100%; }
   .prow .span3 { grid-column: span 3; }
   .prow .span5 { grid-column: span 5; }
+  .prow .pwide { grid-column: 2 / 8; }
   .prow > .punit { align-self: center; color: var(--c-ink-2); font-size: var(--fs-s); }
   .prow > label.check { grid-column: 8; align-self: center; }
   .prow > .btn { grid-column: 9; align-self: center; }
@@ -495,7 +496,7 @@
   .rategroup > .prow:last-child { border-bottom: 0; }
   @media (max-width: 640px) {
     .prow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .prow > b, .prow > .pname, .prow .span3, .prow .span5 { grid-column: 1 / -1; }
+    .prow > b, .prow > .pname, .prow .span3, .prow .span5, .prow .pwide { grid-column: 1 / -1; }
     .prow > label.check, .prow > .btn { grid-column: auto; }
   }
   .ftrow > .input, .ftname .input { width: 100%; }
@@ -2175,14 +2176,14 @@
         }
         function rateRow(x) {
           var r = el('div', 'prow'), name = el('div', 'pname'), ft = null, tag = x.item + (x.grade ? ' เกรด ' + x.grade : '');
-          name.appendChild(el('b', '', x.item + (x.grade ? ' · เกรด ' + x.grade : ''))); r.appendChild(name);
+          name.appendChild(el('b', '', x.item + (x.grade ? ' · เกรด ' + x.grade : ''))); if (x.note) name.appendChild(el('div', 'hint', x.note)); r.appendChild(name);
           if (x.kind === 'shelf') {
             // the link that prices a Section of this type on the floor plan by itself
             ft = el('select', 'input'); ft.setAttribute('aria-label', 'ใช้กับประเภท ' + tag);
             [{ id: '', name: 'ไม่ผูก (กรอกยอดเอง)' }].concat(d.types || []).forEach(function (y) { var o = el('option', '', y.name); o.value = y.id; ft.appendChild(o); });
             ft.value = x.fixture_type_id == null ? '' : String(x.fixture_type_id); cell(name, 'ใช้กับประเภท', ft);
           }
-          var tn, tp, np, sp, mm, un;
+          var tn, tp, np, sp, mm, un, mb;
           if (x.kind === 'shelf') {
             if (x.shelf_prices) {
               sp = el('input', 'input'); sp.type = 'text'; sp.value = x.shelf_prices.map(Number).join(', '); sp.setAttribute('aria-label', 'ราคาของแต่ละชั้น ' + tag);
@@ -2191,14 +2192,22 @@
           }
           var wp = box(r, x.kind === 'shelf' ? 'ทั้งตู้' : 'ราคา', x.whole_price, tag);
           if (x.kind === 'shelf') { mm = box(r, 'ขั้นต่ำ (เดือน)', x.min_months, tag); mm.min = 1; mm.step = 1; r.appendChild(el('span', 'punit', x.unit)); }
-          else { un = el('input', 'input'); un.type = 'text'; un.maxLength = 40; un.value = x.unit; un.setAttribute('aria-label', 'หน่วยของ ' + tag); cell(r, 'หน่วย', un, 'span5'); }
+          else { un = el('input', 'input'); un.type = 'text'; un.maxLength = 40; un.value = x.unit; un.setAttribute('aria-label', 'หน่วยของ ' + tag); cell(r, 'หน่วย', un, 'span3');
+            mm = box(r, 'ขั้นต่ำ (เดือน)', x.min_months, tag); mm.min = 1; mm.step = 1; mb = box(r, 'ไม่เกิน (แบรนด์)', x.max_brands, tag); mb.min = 1; mb.step = 1; }
           var l = el('label', 'check'), on = el('input'); on.type = 'checkbox'; on.checked = x.on_sale !== false; l.appendChild(on); l.appendChild(document.createTextNode('เปิดขาย')); r.appendChild(l);
-          if (!d.can_edit) { [ft, tn, tp, np, sp, wp, mm, un, on].forEach(function (i) { if (i) i.disabled = true; }); return r; }
+          var br = el('input', 'input'); br.type = 'text'; br.value = (x.branches || []).join(', '); br.placeholder = 'ทุกสาขา'; br.setAttribute('aria-label', 'สาขาที่ขายของ ' + tag);
+          var brCell = cell(r, '', br, 'pwide').parentNode.firstChild;
+          function brCount() { var n = br.value.split(/[\s,]+/).filter(Boolean).length; brCell.textContent = 'สาขาที่ขาย' + (n ? ' ' + n + ' สาขา' : ' (เว้นว่าง = ทุกสาขา)'); }
+          br.addEventListener('input', brCount); brCount();
+          if (!d.can_edit) { [ft, tn, tp, np, sp, wp, mm, un, mb, on, br].forEach(function (i) { if (i) i.disabled = true; }); return r; }
           r.appendChild(saveButton('บันทึก', 'alt', function () {
             var prices = sp ? sp.value.split(/[ ,]+/).filter(Boolean).map(Number) : null;
             if (prices && (!prices.length || prices.some(function (n) { return !(n >= 0); }))) return Promise.reject(new Error('ราคาของแต่ละชั้นต้องเป็นตัวเลขคั่นด้วยจุลภาค'));
             var b = { id: x.id, top_n: tn ? num(tn) : x.top_n, top_price: tp ? num(tp) : null, next_price: np ? num(np) : null, shelf_prices: prices, whole_price: num(wp),
-              unit: un ? un.value.trim() : x.unit, min_months: mm ? num(mm) : x.min_months, max_brands: x.max_brands, excluded_sizes: x.excluded_sizes || [], on_sale: on.checked, note: x.note };
+              unit: un ? un.value.trim() : x.unit, min_months: mm ? num(mm) : x.min_months, max_brands: mb ? num(mb) : x.max_brands, excluded_sizes: x.excluded_sizes || [], on_sale: on.checked, note: x.note };
+            var codes = br.value.toUpperCase().split(/[\s,]+/).filter(Boolean), wrong = codes.filter(function (c) { return !/^[A-Z]{2}\d{3}$/.test(c); });
+            if (wrong.length) return Promise.reject(new Error('รหัสสาขาไม่ถูกต้อง: ' + wrong.slice(0, 5).join(', ')));
+            b.branches = codes.length ? codes : null;
             if (ft) b.fixture_type_id = ft.value === '' ? null : Number(ft.value);
             return api('rate_save', b).then(function () { Object.keys(b).forEach(function (k) { x[k] = b[k]; }); show('บันทึกราคา ' + tag + ' แล้ว', 'ok'); })
               .catch(function (e) { throw e.code === 'type_taken' ? new Error(e.message + ': ' + e.data.item) : e; });
@@ -2507,7 +2516,8 @@
       if (savedId) b.id = savedId; else if (agId) b.agreement_id = agId;
       if (toldOnce) b.notify = false; // the warehouse group was told on the first try
       var told = toldOnce;
-      (savedId || agId ? Promise.resolve(null) : chooseAgreement(brand.value.trim(), from.value, to.value)).then(function (pick) {
+      (house.checked ? Promise.resolve(true) : itemRulesOk({ brand: brand.value, start_date: from.value, end_date: to.value, cashier: true, items: [] })).then(function (go) {
+      return !go ? false : savedId || agId ? null : chooseAgreement(brand.value.trim(), from.value, to.value); }).then(function (pick) {
       if (pick === false) { save.disabled = false; return; }
       if (pick) { b.agreement_id = pick; agId = pick; }
       if (!b.id && !b.agreement_id) { if (!pur || !pur.value) { save.disabled = false; if (pur) badFields([[pur, 'เลือก Med หรือ Nonmed สำหรับ TTA ใหม่']]); return; } b.purchase = pur.value;
@@ -3220,11 +3230,18 @@
     window.scrollTo(0, 0); go('contracts');
   }
   // storefront signs are one price for all stores: what a request with only some of them lacks
+  // Rate-card rules of items without a place (and the cashier shelf): shown to confirm, not a block. Resolves true to save.
+  function itemRulesOk(b) {
+    return api('item_rules', b).catch(function () { return { problems: [] }; }).then(function (r) {
+      var why = r.problems.map(function (x) { return x.item + ': ' + (x.rule === 'min_months' ? 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : 'ช่วงนี้มีครบ ' + x.max + ' แบรนด์แล้ว'); });
+      return !why.length || confirm('ไม่ตรงเงื่อนไขในตารางราคา\n\n' + why.join('\n') + '\n\nบันทึกต่อไหม');
+    });
+  }
   function bkNetwork(n) { return 'ราคาเหมารวมทุกสาขา ต้องจองครบ ' + n.all + ' สาขา สาขาละเท่ากัน (ตอนนี้ ' + n.have + ' สาขา)'; }
   // one failed rate-card rule of a booking, in words (design answer 2)
   function bkIssue(x) {
     var at = x.branch ? x.branch + ' ' + x.code + ' ' : x.item ? x.item + ' ' : '';
-    return x.rule === 'network' ? at + bkNetwork(x) : x.rule === 'min_months' ? at + 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? at + 'ไม่ขายในสาขาขนาด ' + x.size
+    return x.rule === 'network' ? at + bkNetwork(x) : x.rule === 'min_months' ? at + 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? at + 'ไม่ขายในสาขาขนาด ' + x.size : x.rule === 'branch' ? at + 'ไม่ได้ขายในสาขานี้'
       : x.rule === 'off_sale' ? at + 'ปิดขายในตารางราคา' : x.rule === 'no_price' ? at + 'ยังไม่มีราคาในตาราง'
         : x.rule === 'draft' ? 'ตารางราคาปี ' + (x.year + 543) + ' ยังเป็นร่าง' : x.rule === 'clash' ? at + 'ชนกับ ' + x.by + ' ที่ส่งพร้อมกัน'
           : x.rule === 'max_brands' ? at + (x.item === 'Hanging strip' ? 'ป้ายแขวน' : 'ป้ายตั้งหน้าร้าน') + 'ในสาขานี้มีครบ ' + x.max + ' แบรนด์แล้ว' : at + x.rule;
@@ -4673,8 +4690,12 @@
       if (ibad.length) { badFields(ibad); return; }
       if (wfn && wfn.need() && !wfn.get()) { badFields([[wfn.field, 'เลือก Workflow อนุมัติ']]); return; }
       save.disabled = true;
+      var ruled = used.filter(function (x) { return x.rate_id; }).map(function (x) { return { rate_id: x.rate_id, start_date: x.start_date || null, end_date: x.end_date || null }; });
+      (ruled.length ? itemRulesOk({ brand: brand.value, start_date: from.value, end_date: to.value, agreement_id: a.id || undefined, items: ruled }) : Promise.resolve(true)).then(function (go) {
+      if (!go) { save.disabled = false; return; }
       api('agreement_save', { flow_id: wfn ? wfn.get() : undefined, items: used.map(function (x) { return { id: x.id, item: x.item, amount: Number(x.amount), start_date: x.start_date || null, end_date: x.end_date || null, rate_id: x.rate_id, note: x.note || null }; }), id: a.id || undefined, purchase: pur.value || undefined, tta_no: tta.value, vendor: vendor.value, vendor_no: vendorNo(), brand: brand.value, start_date: from.value, end_date: to.value, total: total.value === '' ? null : Number(total.value), designated: dz.getCodes(), note: note.value })
         .then(function (r) { afterNote = r.tta_dup ? ['บันทึก TTA แล้ว แต่เลข TTA นี้ซ้ำกับ TTA อื่น ตรวจเลขอีกครั้ง', 'err'] : ['บันทึก TTA แล้ว', 'ok']; contracts(); }).catch(function (e) { save.disabled = false; show(e.message, 'err'); });
+      });
     });
     row.appendChild(save); row.appendChild(button('ยกเลิก', 'alt', contracts)); d.appendChild(row); v.appendChild(d);
   }
@@ -5718,7 +5739,7 @@
       save.disabled = true;
       (shelfSlots.length ? api('take_rules', { start_date: from.value, end_date: to.value, items: shelfSlots }).catch(function () { return { problems: [] }; }) : Promise.resolve({ problems: [] })).then(function (rr) {
         var why = rr.problems.map(function (x) {
-          return x.branch + ' ' + x.code + ' (' + x.type + '): ' + (x.rule === 'min_months' ? 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? 'ไม่ขายในสาขาขนาด ' + x.size : 'ปิดขายในตารางราคาปี ' + (rr.year + 543));
+          return x.branch + ' ' + x.code + ' (' + x.type + '): ' + (x.rule === 'min_months' ? 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? 'ไม่ขายในสาขาขนาด ' + x.size : x.rule === 'branch' ? 'ไม่ได้ขายในสาขานี้' : 'ปิดขายในตารางราคาปี ' + (rr.year + 543));
         });
         if (why.length && !confirm('ไม่ตรงเงื่อนไขในตารางราคา\n\n' + why.slice(0, 12).join('\n') + (why.length > 12 ? '\nและอีก ' + (why.length - 12) + ' รายการ' : '') + '\n\nบันทึกต่อไหม')) { save.disabled = false; return; }
         var b = { brand: brand.value, vendor: vendor.value, start_date: from.value, end_date: to.value, agreement_no: agr.value, ad_no: adn.value, ad_expiry: adx.value,
