@@ -2566,6 +2566,7 @@
     var parts = [];
     if (p.price_whole != null) parts.push((p.type ? 'ทั้งตู้ ' : '') + baht(p.price_whole));
     else if (p.type && p.price_free != null) parts.push('ชั้น ' + runText(runs(p.free)[0]) + ' ' + baht(p.price_free)); // whole free: the whole price says it
+    if (p.price_all != null) parts.push(baht(p.price_all) + ' รวมทุกสาขา');
     return parts.length ? parts.join(' · ') + ' บาท/เดือน' : '';
   }
   // ---------- In-store Events (docs/DESIGN-activities.md): marketing books in a grid, branches see their own ----------
@@ -3218,10 +3219,12 @@
     con.backHome = { key: con.sel, label: 'กลับไปใบจอง ' + (b.bk_no || ''), fn: function () { inv.tab = 'book'; bks.open = b.id; go('inventory'); } }; // the Booking tab opens it again once drawn
     window.scrollTo(0, 0); go('contracts');
   }
+  // storefront signs are one price for all stores: what a request with only some of them lacks
+  function bkNetwork(n) { return 'ราคาเหมารวมทุกสาขา ต้องจองครบ ' + n.all + ' สาขา สาขาละเท่ากัน (ตอนนี้ ' + n.have + ' สาขา)'; }
   // one failed rate-card rule of a booking, in words (design answer 2)
   function bkIssue(x) {
-    var at = x.branch ? x.branch + ' ' + x.code + ' ' : '';
-    return x.rule === 'min_months' ? at + 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? at + 'ไม่ขายในสาขาขนาด ' + x.size
+    var at = x.branch ? x.branch + ' ' + x.code + ' ' : x.item ? x.item + ' ' : '';
+    return x.rule === 'network' ? at + bkNetwork(x) : x.rule === 'min_months' ? at + 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? at + 'ไม่ขายในสาขาขนาด ' + x.size
       : x.rule === 'off_sale' ? at + 'ปิดขายในตารางราคา' : x.rule === 'no_price' ? at + 'ยังไม่มีราคาในตาราง'
         : x.rule === 'draft' ? 'ตารางราคาปี ' + (x.year + 543) + ' ยังเป็นร่าง' : x.rule === 'clash' ? at + 'ชนกับ ' + x.by + ' ที่ส่งพร้อมกัน'
           : x.rule === 'max_brands' ? at + (x.item === 'Hanging strip' ? 'ป้ายแขวน' : 'ป้ายตั้งหน้าร้าน') + 'ในสาขานี้มีครบ ' + x.max + ' แบรนด์แล้ว' : at + x.rule;
@@ -3452,6 +3455,7 @@
           .catch(function (e) { show(e.code === 'slot_taken' ? 'ชั้นที่เลือกของ ' + l.branch_code + ' ' + l.code + ' ไม่ว่าง: ' + (e.data.by || []).join(', ') : e.code === 'top_min' ? bkTopMin(e) : e.message, 'err'); bkReload(); });
       }));
       cc.appendChild(el('p', '', bkSums(cart)));
+      if (cart.network) cc.appendChild(el('p', 'hint', 'ป้ายตั้งหน้าร้าน: ' + bkNetwork(cart.network) + ' ถ้าส่งแบบนี้ Merchandise จะเป็นผู้กำหนดราคา'));
       var acts = el('div', 'toolbar');
       acts.appendChild(button('ใบเสนอ (พิมพ์ / PDF)', 'alt', function () { bkQuote(cart); }));
       acts.appendChild(button('ล้างตะกร้า', 'alt', function () {
@@ -3736,7 +3740,7 @@
           t2.appendChild(document.createTextNode(!p.type ? (p.kind === 'header' ? 'ป้ายว่าง' : 'ว่าง') : whole ? 'ทั้งตู้ ' + p.shelves + ' ชั้น' : 'ชั้น ' + runs(p.free).map(runText).join(', ') + ' / ' + p.shelves));
           var more = [p.taken.length ? 'มี ' + p.taken.map(function (h) { return h.brand + (h.status === 'pending' ? ' (รออนุมัติ)' : h.status === 'held' ? ' (กันไว้)' : h.status === 'booked' ? ' (จองแล้ว)' : ''); }).join(', ') : '', p.spec].filter(Boolean).join(' · ');
           if (more) t2.appendChild(el('small', '', more));
-          t3.textContent = p.price_whole != null ? baht(p.price_whole) : p.type && p.price_free != null ? baht(p.price_free) : '-';
+          t3.textContent = p.price_whole != null ? baht(p.price_whole) : p.type && p.price_free != null ? baht(p.price_free) : p.price_all != null ? baht(p.price_all) + ' รวมทุกสาขา' : '-';
           var fb = el('button', 'linkbtn', 'ผัง'); fb.type = 'button'; fb.setAttribute('aria-label', 'ดูผัง ' + p.code);
           fb.onclick = function () {
             inv.keep = { b: b.code, c: c.key, y: window.scrollY };
@@ -4098,7 +4102,7 @@
         if (c.key === 'cashier') { if (x.free) out.push(head.concat(['', '', x.total, 'ว่าง ' + x.free + ' ชั้น', '', '', '', ''])); return; }
         x.places.filter(invOpen).forEach(function (p) {
           out.push(head.concat([p.code, p.category || '', p.shelves || '', c.key === 'sign' ? 'ป้ายหัวชั้นว่าง' : invFreeText(p), p.spec || '',
-            p.price_whole != null ? p.price_whole : '', p.type && p.price_free != null ? p.price_free : '', p.confirmed === false ? 'ยังไม่ยืนยันจำนวนชั้น' : '']));
+            p.price_whole != null ? p.price_whole : p.price_all != null ? p.price_all + ' รวมทุกสาขา' : '', p.type && p.price_free != null ? p.price_free : '', p.confirmed === false ? 'ยังไม่ยืนยันจำนวนชั้น' : '']));
         });
       });
     });
