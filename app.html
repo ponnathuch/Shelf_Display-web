@@ -494,7 +494,15 @@
   .rategroup > .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--space-2) var(--space-3); }
   .rategroup > .card-head h3 { font-size: var(--fs-l); }
   .rategroup > .prow:last-child { border-bottom: 0; }
-  @media (max-width: 640px) {
+  /* narrow table (sidebar open, half window): the name gets its own line, else the boxes cut the price digits */
+  .ratelist { container-type: inline-size; }
+  @container (max-width: 1000px) {
+    .prow { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .prow > .pname { grid-column: 1 / -1; }
+    .prow .pwide { grid-column: span 4; }
+    .prow > label.check, .prow > .btn { grid-column: auto; }
+  }
+  @container (max-width: 680px) {
     .prow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .prow > b, .prow > .pname, .prow .span3, .prow .span5, .prow .pwide { grid-column: 1 / -1; }
     .prow > label.check, .prow > .btn { grid-column: auto; }
