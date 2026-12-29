@@ -3249,7 +3249,7 @@
   // one failed rate-card rule of a booking, in words (design answer 2)
   function bkIssue(x) {
     var at = x.branch ? x.branch + ' ' + x.code + ' ' : x.item ? x.item + ' ' : '';
-    return x.rule === 'network' ? at + bkNetwork(x) : x.rule === 'min_months' ? at + 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? at + 'ไม่ขายในสาขาขนาด ' + x.size : x.rule === 'branch' ? at + 'ไม่ได้ขายในสาขานี้'
+    return x.rule === 'network' ? at + bkNetwork(x) : x.rule === 'min_months' ? at + 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? at + 'ไม่ขายในสาขาขนาด ' + x.size : x.rule === 'branch' ? at + 'ไม่ได้ขายในสาขานี้' : x.rule === 'one_shelf' ? at + x.type + ' แบรนด์ละ 1 ชั้นต่อสาขา'
       : x.rule === 'off_sale' ? at + 'ปิดขายในตารางราคา' : x.rule === 'no_price' ? at + 'ยังไม่มีราคาในตาราง'
         : x.rule === 'draft' ? 'ตารางราคาปี ' + (x.year + 543) + ' ยังเป็นร่าง' : x.rule === 'clash' ? at + 'ชนกับ ' + x.by + ' ที่ส่งพร้อมกัน'
           : x.rule === 'max_brands' ? at + (x.item === 'Hanging strip' ? 'ป้ายแขวน' : 'ป้ายตั้งหน้าร้าน') + 'ในสาขานี้มีครบ ' + x.max + ' แบรนด์แล้ว' : at + x.rule;
@@ -5745,9 +5745,9 @@
       // rate-card rules of the shelves (shortest rental, branch sizes not sold, off sale): shown to confirm, not a block
       var shelfSlots = slots.filter(function (s) { return s.whole || s.shelf_from; });
       save.disabled = true;
-      (shelfSlots.length ? api('take_rules', { start_date: from.value, end_date: to.value, items: shelfSlots }).catch(function () { return { problems: [] }; }) : Promise.resolve({ problems: [] })).then(function (rr) {
+      (shelfSlots.length ? api('take_rules', { id: savedId || undefined, brand: brand.value, start_date: from.value, end_date: to.value, items: shelfSlots }).catch(function () { return { problems: [] }; }) : Promise.resolve({ problems: [] })).then(function (rr) {
         var why = rr.problems.map(function (x) {
-          return x.branch + ' ' + x.code + ' (' + x.type + '): ' + (x.rule === 'min_months' ? 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? 'ไม่ขายในสาขาขนาด ' + x.size : x.rule === 'branch' ? 'ไม่ได้ขายในสาขานี้' : 'ปิดขายในตารางราคาปี ' + (rr.year + 543));
+          return x.branch + ' ' + x.code + ' (' + x.type + '): ' + (x.rule === 'min_months' ? 'เช่าขั้นต่ำ ' + x.months + ' เดือน' : x.rule === 'size' ? 'ไม่ขายในสาขาขนาด ' + x.size : x.rule === 'branch' ? 'ไม่ได้ขายในสาขานี้' : x.rule === 'one_shelf' ? 'แบรนด์ละ 1 ชั้นต่อสาขา' : 'ปิดขายในตารางราคาปี ' + (rr.year + 543));
         });
         if (why.length && !confirm('ไม่ตรงเงื่อนไขในตารางราคา\n\n' + why.slice(0, 12).join('\n') + (why.length > 12 ? '\nและอีก ' + (why.length - 12) + ' รายการ' : '') + '\n\nบันทึกต่อไหม')) { save.disabled = false; return; }
         var b = { brand: brand.value, vendor: vendor.value, start_date: from.value, end_date: to.value, agreement_no: agr.value, ad_no: adn.value, ad_expiry: adx.value,
